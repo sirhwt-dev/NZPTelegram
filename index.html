@@ -2,69 +2,100 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10151d">
-<title>Telegram Game Hub</title>
+<title>NZP Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: #10151d;
-  color: white;
-  font-family: sans-serif;
-  min-height: 100vh;
-  padding: 20px;
-}
-header {
-  text-align: center;
-  padding: 30px 10px;
-}
-.card {
-  background: #202b39;
-  border-radius: 16px;
-  padding: 22px;
-  margin-top: 20px;
-  text-align: center;
-}
-button {
-  background: #229ed9;
-  color: white;
-  border: 0;
-  padding: 14px 30px;
-  border-radius: 12px;
-  font-size: 16px;
-}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:white;font-family:sans-serif}
+#game{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
+#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px}
+.panel{background:#202b39;border-radius:18px;padding:24px;width:min(100%,380px);text-align:center}
+button{border:0;border-radius:10px;padding:12px 18px;background:#229ed9;color:white;font-size:15px;margin:5px}
+#menu{position:absolute;top:10px;right:10px;z-index:5}
+#settings{display:none;position:absolute;z-index:6;top:55px;right:10px;width:230px;background:#202b39;padding:16px;border-radius:14px}
+#settings button{width:100%}
+label{display:block;margin:12px 0}
+input{width:100%}
+#status{color:#b8c6d8;font-size:13px}
 </style>
 </head>
 <body>
-<header>
-  <h1>GAME HUB</h1>
-  <p>Telegram Mini App</p>
-</header>
 
-<div class="card">
-  <h2>خوش آمدید</h2>
-  <p id="status">در حال آماده‌سازی محیط...</p>
-  <button onclick="startApp()">شروع</button>
+<iframe id="game" src="about:blank" allow="fullscreen; autoplay" allowfullscreen></iframe>
+
+<div id="cover">
+  <div class="panel">
+    <h2>NZ:P Mini App</h2>
+    <p>اجرای نسخه اصلی بازی در محیط تلگرام</p>
+    <button onclick="startGame()">شروع بازی</button>
+    <button onclick="toggleSettings()">تنظیمات</button>
+    <p id="status">آماده اجرا</p>
+  </div>
+</div>
+
+<button id="menu" onclick="toggleSettings()">☰</button>
+
+<div id="settings">
+  <h3>تنظیمات نمایش</h3>
+  <label>مقیاس نمایش
+    <input id="scale" type="range" min="80" max="120" value="100">
+    <span id="scaleValue">100%</span>
+  </label>
+  <button onclick="fullScreen()">تمام صفحه</button>
+  <button onclick="toggleSettings()">بستن منو</button>
 </div>
 
 <script>
 const tg = window.Telegram?.WebApp;
+const game = document.getElementById("game");
+const cover = document.getElementById("cover");
+const settings = document.getElementById("settings");
+const scaleInput = document.getElementById("scale");
+const scaleValue = document.getElementById("scaleValue");
 
-if (tg) {
+if(tg){
   tg.ready();
   tg.expand();
-  document.getElementById("status").textContent =
-    "محیط تلگرام آماده است";
 }
 
-function startApp() {
-  localStorage.setItem("app_started", "true");
-  document.getElementById("status").textContent =
-    "محیط برنامه فعال شد";
+function startGame(){
+  game.src = "https://nzp.gay/";
+  game.style.display = "block";
+  cover.style.display = "none";
+  localStorage.setItem("nzp_started","1");
+}
+
+function toggleSettings(){
+  settings.style.display =
+    settings.style.display === "block" ? "none" : "block";
+}
+
+function fullScreen(){
+  if(tg && tg.requestFullscreen){
+    tg.requestFullscreen();
+  }else if(document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen();
+  }
+}
+
+const savedScale = localStorage.getItem("nzp_scale") || "100";
+scaleInput.value = savedScale;
+applyScale(savedScale);
+
+scaleInput.addEventListener("input",()=>{
+  applyScale(scaleInput.value);
+  localStorage.setItem("nzp_scale",scaleInput.value);
+});
+
+function applyScale(value){
+  scaleValue.textContent = value + "%";
+  const s = Number(value)/100;
+  game.style.width = (100/s) + "%";
+  game.style.height = (100/s) + "%";
+  game.style.transform = "scale("+s+")";
+  game.style.transformOrigin = "top left";
 }
 </script>
 </body>
