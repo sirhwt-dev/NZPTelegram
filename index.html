@@ -4,99 +4,181 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#10151d">
-<title>NZP Telegram</title>
+<title>NZP Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151d;color:white;font-family:sans-serif}
-#game{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000}
-#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px}
-.panel{background:#202b39;border-radius:18px;padding:24px;width:min(100%,380px);text-align:center}
-button{border:0;border-radius:10px;padding:12px 18px;background:#229ed9;color:white;font-size:15px;margin:5px}
-#menu{position:absolute;top:10px;right:10px;z-index:5}
-#settings{display:none;position:absolute;z-index:6;top:55px;right:10px;width:230px;background:#202b39;padding:16px;border-radius:14px}
-#settings button{width:100%}
-label{display:block;margin:12px 0}
-input{width:100%}
-#status{color:#b8c6d8;font-size:13px}
+#game{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#menuButton{position:absolute;z-index:10;top:12px;right:12px;width:46px;height:46px;padding:0;font-size:23px;background:#202b39dd}
+#panel{display:none;position:absolute;z-index:11;top:66px;right:12px;width:min(290px,calc(100vw - 24px));max-height:85vh;overflow:auto;background:#202b39f2;border:1px solid #526174;border-radius:16px;padding:16px;box-shadow:0 8px 30px #0009}
+h3{margin:0 0 14px}
+button,select{border:0;border-radius:10px;padding:11px;background:#229ed9;color:white;font-size:14px}
+button{cursor:pointer}
+.row{display:flex;gap:8px;margin:9px 0}
+.row button{flex:1}
+label{display:block;margin:14px 0;font-size:14px}
+input[type=range]{width:100%;margin-top:10px}
+select{width:100%;background:#344457}
+.note{font-size:12px;color:#b9c7d8;line-height:1.7}
+#message{font-size:12px;color:#8ed9ff;min-height:18px}
+#loading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;background:#10151d;text-align:center;padding:25px}
+#loading button{margin-top:15px}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
 
-<iframe id="game" src="about:blank" allow="fullscreen; autoplay" allowfullscreen></iframe>
-
-<div id="cover">
-  <div class="panel">
-    <h2>NZ:P Mini App</h2>
-    <p>اجرای نسخه اصلی بازی در محیط تلگرام</p>
-    <button onclick="startGame()">شروع بازی</button>
-    <button onclick="toggleSettings()">تنظیمات</button>
-    <p id="status">آماده اجرا</p>
-  </div>
+<div id="loading">
+ <div>
+  <h2>NZ:P Mini App</h2>
+  <p>برای اجرای بازی دکمه زیر را بزن</p>
+  <button onclick="startGame()">اجرای بازی</button>
+ </div>
 </div>
 
-<button id="menu" onclick="toggleSettings()">☰</button>
+<iframe id="game" src="about:blank"
+ allow="fullscreen; autoplay"
+ allowfullscreen></iframe>
 
-<div id="settings">
-  <h3>تنظیمات نمایش</h3>
-  <label>مقیاس نمایش
-    <input id="scale" type="range" min="80" max="120" value="100">
-    <span id="scaleValue">100%</span>
-  </label>
+<button id="menuButton" onclick="toggleMenu()">☰</button>
+
+<div id="panel">
+ <h3>تنظیمات NZ:P</h3>
+
+ <label>پروفایل تنظیمات
+  <select id="profile">
+   <option value="default">پیش‌فرض</option>
+   <option value="profile2">پروفایل ۲</option>
+   <option value="profile3">پروفایل ۳</option>
+  </select>
+ </label>
+
+ <div class="row">
+  <button onclick="saveProfile()">ذخیره پروفایل</button>
+  <button onclick="loadProfile()">بارگذاری</button>
+ </div>
+
+ <label>مقیاس نمایش بازی
+  <input id="scale" type="range" min="80" max="120" value="100">
+  <span id="scaleValue">100%</span>
+ </label>
+
+ <label>شفافیت منو
+  <input id="opacity" type="range" min="40" max="100" value="95">
+  <span id="opacityValue">95%</span>
+ </label>
+
+ <div class="row">
   <button onclick="fullScreen()">تمام صفحه</button>
-  <button onclick="toggleSettings()">بستن منو</button>
+  <button onclick="reloadGame()">بارگذاری مجدد بازی</button>
+ </div>
+
+ <button style="width:100%" onclick="toggleMenu()">بستن تنظیمات</button>
+ <p id="message"></p>
+ <p class="note">تنظیمات در حافظه همین مرورگر ذخیره می‌شوند.</p>
 </div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-const game = document.getElementById("game");
-const cover = document.getElementById("cover");
-const settings = document.getElementById("settings");
-const scaleInput = document.getElementById("scale");
-const scaleValue = document.getElementById("scaleValue");
+const tg=window.Telegram?.WebApp;
+const game=document.getElementById("game");
+const panel=document.getElementById("panel");
+const scale=document.getElementById("scale");
+const opacity=document.getElementById("opacity");
+const profile=document.getElementById("profile");
 
 if(tg){
-  tg.ready();
-  tg.expand();
+ tg.ready();
+ tg.expand();
 }
+
+let started=false;
 
 function startGame(){
-  game.src = "https://nzp.gay/";
-  game.style.display = "block";
-  cover.style.display = "none";
-  localStorage.setItem("nzp_started","1");
+ if(!started){
+  game.src="https://nzp.gay/";
+  started=true;
+ }
+ document.getElementById("loading").classList.add("hidden");
 }
 
-function toggleSettings(){
-  settings.style.display =
-    settings.style.display === "block" ? "none" : "block";
+function toggleMenu(){
+ panel.style.display=panel.style.display==="block"?"none":"block";
 }
 
 function fullScreen(){
-  if(tg && tg.requestFullscreen){
-    tg.requestFullscreen();
-  }else if(document.documentElement.requestFullscreen){
-    document.documentElement.requestFullscreen();
-  }
+ if(tg?.requestFullscreen) tg.requestFullscreen();
+ else if(document.documentElement.requestFullscreen)
+  document.documentElement.requestFullscreen();
 }
 
-const savedScale = localStorage.getItem("nzp_scale") || "100";
-scaleInput.value = savedScale;
-applyScale(savedScale);
-
-scaleInput.addEventListener("input",()=>{
-  applyScale(scaleInput.value);
-  localStorage.setItem("nzp_scale",scaleInput.value);
-});
+function reloadGame(){
+ if(started) game.src="https://nzp.gay/";
+}
 
 function applyScale(value){
-  scaleValue.textContent = value + "%";
-  const s = Number(value)/100;
-  game.style.width = (100/s) + "%";
-  game.style.height = (100/s) + "%";
-  game.style.transform = "scale("+s+")";
-  game.style.transformOrigin = "top left";
+ document.getElementById("scaleValue").textContent=value+"%";
+ const s=Number(value)/100;
+ game.style.width=(100/s)+"%";
+ game.style.height=(100/s)+"%";
+ game.style.transform="scale("+s+")";
+ game.style.transformOrigin="top left";
 }
+
+function applyOpacity(value){
+ document.getElementById("opacityValue").textContent=value+"%";
+ panel.style.opacity=Number(value)/100;
+}
+
+scale.addEventListener("input",()=>{
+ applyScale(scale.value);
+});
+opacity.addEventListener("input",()=>{
+ applyOpacity(opacity.value);
+});
+
+function currentSettings(){
+ return {scale:scale.value,opacity:opacity.value};
+}
+
+function applySettings(data){
+ if(!data)return;
+ scale.value=data.scale||100;
+ opacity.value=data.opacity||95;
+ applyScale(scale.value);
+ applyOpacity(opacity.value);
+}
+
+function saveProfile(){
+ const key="nzp_"+profile.value;
+ localStorage.setItem(key,JSON.stringify(currentSettings()));
+ document.getElementById("message").textContent="پروفایل ذخیره شد";
+}
+
+function loadProfile(){
+ const key="nzp_"+profile.value;
+ const data=localStorage.getItem(key);
+ if(!data){
+  document.getElementById("message").textContent="هنوز پروفایلی ذخیره نشده";
+  return;
+ }
+ try{
+  applySettings(JSON.parse(data));
+  document.getElementById("message").textContent="پروفایل بارگذاری شد";
+ }catch(e){
+  document.getElementById("message").textContent="خطا در خواندن پروفایل";
+ }
+}
+
+const saved=localStorage.getItem("nzp_settings");
+if(saved){
+ try{applySettings(JSON.parse(saved));}
+ catch(e){}
+}
+
+window.addEventListener("beforeunload",()=>{
+ localStorage.setItem("nzp_settings",JSON.stringify(currentSettings()));
+});
 </script>
 </body>
 </html>
