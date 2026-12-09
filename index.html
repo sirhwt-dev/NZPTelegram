@@ -13,16 +13,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:
 #loading{position:absolute;z-index:50;inset:0;background:#10151d;display:flex;align-items:center;justify-content:center;text-align:center}
 #loading button,#panel button,#panel select{background:#229ed9;border:0;border-radius:8px;padding:9px 12px;color:#fff;margin:3px;font-family:inherit}
 #loading button{padding:14px 22px;border-radius:10px;font-size:15px}
-#dock{position:absolute;z-index:30;top:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
-#handle{width:56px;height:20px;border:1px solid #888;border-top:0;border-radius:0 0 12px 12px;background:#222b;color:#ccc;font-size:13px;padding:0;line-height:18px}
-#bar{display:none;gap:6px;padding:6px 8px;background:#222d;border:1px solid #666;border-top:0;border-radius:0 0 12px 12px}
+#dock{position:absolute;z-index:30;bottom:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center}
+#handle{width:56px;height:20px;border:1px solid #888;border-bottom:0;border-radius:12px 12px 0 0;background:#222b;color:#ccc;font-size:13px;padding:0;line-height:18px}
+#bar{display:none;gap:6px;padding:6px 8px;background:#222d;border:1px solid #666;border-bottom:0;border-radius:12px 12px 0 0}
 #dock.open #bar{display:flex}
 #dock.open #handle{display:none}
 #bar button{border:1px solid #888;background:#333d;border-radius:50%;width:40px;height:40px;font-size:18px;color:#fff;padding:0}
 #bar button.on{background:#16a34acc;border-color:#fff}
-#toast{display:none;position:absolute;z-index:35;top:60px;left:50%;transform:translateX(-50%);max-width:75%;background:#111e;border:1px solid #666;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.7;text-align:center}
+#toast{display:none;position:absolute;z-index:35;top:12px;left:50%;transform:translateX(-50%);max-width:75%;background:#111e;border:1px solid #666;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.7;text-align:center}
 #toast.err{background:#7f1d1dee}
-#panel{display:none;position:absolute;z-index:40;top:56px;left:50%;transform:translateX(-50%);width:300px;max-height:82%;overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:12px;touch-action:pan-y}
+#panel{display:none;position:absolute;z-index:40;top:8px;left:50%;transform:translateX(-50%);width:300px;max-height:calc(100% - 70px);overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:12px;touch-action:pan-y}
 #panel h3,#panel h4{margin:8px 0 4px}
 #panel label{display:block;margin:8px 0;font-size:13px}
 #panel input[type=range]{width:100%}
@@ -48,7 +48,7 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 .editing .ctrl{border-style:dashed}
 .ctrl.sel{box-shadow:0 0 0 3px #facc15}
 .stick.sprint{border-color:#facc15;box-shadow:0 0 12px #facc15}
-#editBar{display:none;position:absolute;z-index:36;bottom:8px;left:50%;transform:translateX(-50%);width:min(440px,92%);background:#202b39f2;border:1px solid #657080;border-radius:12px;padding:8px 10px;font-size:13px;align-items:center;gap:8px}
+#editBar{display:none;position:absolute;z-index:36;bottom:30px;left:50%;transform:translateX(-50%);width:min(440px,92%);background:#202b39f2;border:1px solid #657080;border-radius:12px;padding:8px 10px;font-size:13px;align-items:center;gap:8px}
 #editBar.show{display:flex}
 #editBar input{flex:1}
 #editBar button,#typeBar button{background:#229ed9;border:0;border-radius:8px;padding:8px 10px;color:#fff;font-family:inherit}
@@ -62,7 +62,7 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 <div id="loading">
  <div>
   <h2>NZP Mini App</h2>
-  <button onclick="startGame()">اجرای بازی</button>
+  <button onclick="startGame()" data-i18n="play">اجرای بازی</button>
  </div>
 </div>
 
@@ -71,22 +71,22 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 <div id="pad"><div id="look" class="k"><div id="rz"></div></div></div>
 
 <div id="dock">
- <button id="handle" onclick="toggleDock(true)" aria-label="باز کردن نوار">▾</button>
+ <button id="handle" onclick="toggleDock(true)" aria-label="menu">▴</button>
  <div id="bar">
   <button onclick="togglePanel()" aria-label="تنظیمات">⚙</button>
   <button id="modeBtn" onclick="setMode(mode==='x'?'k':'x')" aria-label="تغییر حالت">🎮</button>
   <button id="gyroBtn" onclick="toggleGyro()" aria-label="ژیروسکوپ">◎</button>
   <button onclick="openTyping()" aria-label="کیبورد نوشتن">Aa</button>
   <button onclick="fullScreen()" aria-label="تمام صفحه">⛶</button>
-  <button onclick="toggleDock(false)" aria-label="بستن نوار">▴</button>
+  <button onclick="toggleDock(false)" aria-label="close">▾</button>
  </div>
 </div>
 <div id="toast"></div>
 <div id="editBar">
- <span id="selName">یک دکمه را لمس کنید</span>
+ <span id="selName"></span>
  <input id="selSize" type="range" min="40" max="250" value="100" aria-label="اندازه دکمه انتخاب‌شده">
  <span id="selPct">100%</span>
- <button onclick="toggleEdit()">پایان</button>
+ <button onclick="toggleEdit()" data-i18n="done">پایان</button>
 </div>
 <div id="typeBar">
  <input id="typeIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type here...">
@@ -96,40 +96,44 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 </div>
 
 <div id="panel">
- <h3>تنظیمات کنترل</h3>
+ <h3 data-i18n="title">تنظیمات کنترل</h3>
  <div>
-  <button id="mx" onclick="setMode('x')">دسته Xbox</button>
-  <button id="mk" onclick="setMode('k')">کیبورد و موس</button>
+  <button id="langFa" onclick="setLang('fa')">فارسی</button>
+  <button id="langEn" onclick="setLang('en')">English</button>
  </div>
- <button id="editBtn" onclick="toggleEdit()">ویرایش چیدمان</button>
- <label>اندازه دکمه‌ها <input id="size" type="range" min="35" max="170" value="100"></label>
- <label>شفافیت <input id="alpha" type="range" min="20" max="100" value="86"></label>
- <label>حساسیت نگاه (استیک و کشیدن) <input id="sens" type="range" min="2" max="40" value="12"></label>
- <label id="fbRow"><input id="fallback" type="checkbox"> در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند</label>
- <label><input id="sprint" type="checkbox"> اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)</label>
- <label><input id="direct" type="checkbox"> لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)</label>
+ <div>
+  <button id="mx" onclick="setMode('x')" data-i18n="mx">دسته Xbox</button>
+  <button id="mk" onclick="setMode('k')" data-i18n="mk">کیبورد و موس</button>
+ </div>
+ <button id="editBtn" onclick="toggleEdit()"></button>
+ <label><span data-i18n="size">اندازه دکمه‌ها</span> <input id="size" type="range" min="35" max="170" value="100"></label>
+ <label><span data-i18n="alpha">شفافیت</span> <input id="alpha" type="range" min="20" max="100" value="86"></label>
+ <label><span data-i18n="sens">حساسیت نگاه (استیک و کشیدن)</span> <input id="sens" type="range" min="2" max="40" value="12"></label>
+ <label id="fbRow"><input id="fallback" type="checkbox"> <span data-i18n="fallback">در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند</span></label>
+ <label><input id="sprint" type="checkbox"> <span data-i18n="sprint">اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)</span></label>
+ <label><input id="direct" type="checkbox"> <span data-i18n="direct">لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)</span></label>
 
- <h4>ژیروسکوپ</h4>
- <button id="gyroBtn2" onclick="toggleGyro()">روشن کردن ژیروسکوپ</button>
- <button onclick="calibrate()">کالیبره کردن جهت‌ها</button>
- <label>ژیروسکوپ کنترل کند:
-  <select id="gyroTarget"><option value="mouse">موس (مستقیم)</option><option value="rs">استیک راست (RS)</option></select>
+ <h4 data-i18n="gyro">ژیروسکوپ</h4>
+ <button id="gyroBtn2" onclick="toggleGyro()"></button>
+ <button onclick="calibrate()" data-i18n="calib">کالیبره کردن جهت‌ها</button>
+ <label><span data-i18n="gTarget">ژیروسکوپ کنترل کند:</span>
+  <select id="gyroTarget"><option value="mouse" data-i18n="gMouse">موس (مستقیم)</option><option value="rs" data-i18n="gRs">استیک راست (RS)</option></select>
  </label>
- <label>محور چپ/راست:
+ <label><span data-i18n="hAxis">محور چپ/راست:</span>
   <select id="hAxis"><option value="alpha">alpha</option><option value="beta">beta</option><option value="gamma">gamma</option></select>
  </label>
- <label>محور بالا/پایین:
+ <label><span data-i18n="vAxis">محور بالا/پایین:</span>
   <select id="vAxis"><option value="alpha">alpha</option><option value="beta">beta</option><option value="gamma">gamma</option></select>
  </label>
- <label>حساسیت ژیروسکوپ <input id="gyroSens" type="range" min="1" max="40" value="10"></label>
- <label><input id="invX" type="checkbox"> برعکس کردن چپ/راست</label>
- <label><input id="invY" type="checkbox"> برعکس کردن بالا/پایین</label>
+ <label><span data-i18n="gSens">حساسیت ژیروسکوپ</span> <input id="gyroSens" type="range" min="1" max="40" value="10"></label>
+ <label><input id="invX" type="checkbox"> <span data-i18n="invX">برعکس کردن چپ/راست</span></label>
+ <label><input id="invY" type="checkbox"> <span data-i18n="invY">برعکس کردن بالا/پایین</span></label>
 
- <h4>نمایش دکمه‌ها</h4>
+ <h4 data-i18n="show">نمایش دکمه‌ها</h4>
  <div id="toggles"></div>
- <button onclick="saveLayout(true)">ذخیره چیدمان</button>
- <button onclick="resetLayout()">بازنشانی</button>
- <button onclick="togglePanel()">بستن</button>
+ <button onclick="saveLayout(true)" data-i18n="save">ذخیره چیدمان</button>
+ <button onclick="resetLayout()" data-i18n="reset">بازنشانی</button>
+ <button onclick="togglePanel()" data-i18n="close">بستن</button>
  <p id="status" style="font-size:12px"></p>
 </div>
 
@@ -171,6 +175,7 @@ const CONTROLS = [
  {id:"REPAIR",m:"k",act:"key:e",x:80,y:44,s:60},
  {id:"SWAP",m:"k",act:"key:Control",x:92,y:33,s:60},
  {id:"ESC",m:"k",act:"key:Escape",label:"Esc",x:62,y:12,s:44},
+ {id:"TAB",m:"k",act:"key:Tab",label:"Tab",x:41,y:7,s:44},
  {id:"START_K",m:"k",b:9,act:null,label:"Start",x:72,y:12,s:44},
  {id:"TYPE_K",m:"k",act:"typing",label:"Aa",x:50,y:12,s:42},
  {id:"RELOAD",m:"k",act:"key:r",label:"R",x:68,y:46,s:56},
@@ -179,8 +184,8 @@ const CONTROLS = [
  {id:"K_DOWN",m:"k",act:"key:ArrowDown",label:"▼",x:30,y:32,s:44,sq:1},
  {id:"ENTER",m:"k",act:"key:Enter",label:"⏎",x:39,y:23,s:46},
 ];
-/* ناحیه کشیدن برای نگاه: پیش‌فرض نیمه چپ بالای صفحه (در حالت ویرایش جابه‌جا و بزرگ/کوچک می‌شود) */
-const ZONE_DEFAULT = {l:0, t:0, w:45, h:55};
+/* ناحیه کشیدن برای نگاه: پیش‌فرض کل نیمه راست صفحه (در حالت ویرایش جابه‌جا و بزرگ/کوچک می‌شود) */
+const ZONE_DEFAULT = {l:50, t:0, w:50, h:100};
 
 const pad = document.getElementById("pad");
 const frame = document.getElementById("game");
@@ -190,6 +195,55 @@ const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 let mode = localStorage.getItem("nzp_mode") || "x";
 let editing = false;
 let zone = {...ZONE_DEFAULT};
+
+/* ---------- زبان / Language ---------- */
+const I18N = {
+ fa:{play:"اجرای بازی",done:"پایان",title:"تنظیمات کنترل",mx:"دسته Xbox",mk:"کیبورد و موس",
+  size:"اندازه دکمه‌ها",alpha:"شفافیت",sens:"حساسیت نگاه (استیک و کشیدن)",
+  fallback:"در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند",
+  sprint:"اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)",
+  direct:"لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)",
+  gyro:"ژیروسکوپ",calib:"کالیبره کردن جهت‌ها",gTarget:"ژیروسکوپ کنترل کند:",gMouse:"موس (مستقیم)",gRs:"استیک راست (RS)",
+  hAxis:"محور چپ/راست:",vAxis:"محور بالا/پایین:",gSens:"حساسیت ژیروسکوپ",invX:"برعکس کردن چپ/راست",invY:"برعکس کردن بالا/پایین",
+  show:"نمایش دکمه‌ها",save:"ذخیره چیدمان",reset:"بازنشانی",close:"بستن",
+  edit:"ویرایش چیدمان",editEnd:"پایان ویرایش و ذخیره",pick:"یک دکمه را لمس کنید",zone:"ناحیه کشیدن",
+  gOn:"روشن کردن ژیروسکوپ",gOff:"خاموش کردن ژیروسکوپ",
+  warn:"بازی روی دامنه‌ی دیگری است و دکمه‌ها به آن نمی‌رسند. فایل‌های بازی را داخل پوشه game بگذارید.",
+  saved:"چیدمان ذخیره شد",resetDone:"چیدمان بازنشانی شد",
+  gDenied:"اجازه ژیروسکوپ داده نشد",gNone:"ژیروسکوپ در این دستگاه/مرورگر داده‌ای نمی‌فرستد",
+  editHelp:"دکمه‌ها و کادر آبی را بکشید. یک دکمه را لمس کنید تا اندازه‌اش را پایین صفحه عوض کنید.",
+  cal1:"گوشی را مثل فرمان نگه دارید و ۳ ثانیه چند بار به چپ و راست بچرخانید (مثل نگاه کردن به چپ و راست)",
+  cal2:"حالا ۳ ثانیه چند بار گوشی را بالا و پایین کنید (مثل نگاه کردن به بالا و پایین)",
+  calDone:(h,v)=>`کالیبره شد ✔  چپ/راست = ${h} ، بالا/پایین = ${v}. اگر جهتی برعکس بود از تنظیمات «برعکس کردن» را بزنید.`},
+ en:{play:"Play",done:"Done",title:"Controls",mx:"Xbox gamepad",mk:"Keyboard & mouse",
+  size:"Button size",alpha:"Opacity",sens:"Look sensitivity (stick & swipe)",
+  fallback:"In Xbox mode, also send keyboard & mouse keys",
+  sprint:"Auto sprint (drag the finger outside the joystick ring to run)",
+  direct:"Touch the game screen directly (off = virtual buttons only)",
+  gyro:"Gyroscope",calib:"Calibrate directions",gTarget:"Gyroscope controls:",gMouse:"Mouse (direct)",gRs:"Right stick (RS)",
+  hAxis:"Left/right axis:",vAxis:"Up/down axis:",gSens:"Gyroscope sensitivity",invX:"Invert left/right",invY:"Invert up/down",
+  show:"Show buttons",save:"Save layout",reset:"Reset",close:"Close",
+  edit:"Edit layout",editEnd:"Finish editing & save",pick:"Touch a button",zone:"Swipe area",
+  gOn:"Turn gyroscope on",gOff:"Turn gyroscope off",
+  warn:"The game is on another domain, so the buttons can't reach it. Put the game files in the game folder of this repo.",
+  saved:"Layout saved",resetDone:"Layout reset",
+  gDenied:"Gyroscope permission was denied",gNone:"This device/browser sends no gyroscope data",
+  editHelp:"Drag the buttons and the blue box. Touch a button to change its size with the slider at the bottom.",
+  cal1:"Hold the phone like a steering wheel and turn it left and right a few times for 3 seconds (like looking left and right)",
+  cal2:"Now tilt the phone up and down a few times for 3 seconds (like looking up and down)",
+  calDone:(h,v)=>`Calibrated ✔  left/right = ${h}, up/down = ${v}. If a direction is reversed, use the "Invert" options in settings.`}
+};
+let lang = localStorage.getItem("nzp_lang") || "fa";
+const t = k => I18N[lang][k];
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $("langFa").classList.toggle("on", lang === "fa"); $("langEn").classList.toggle("on", lang === "en");
+  $("editBtn").textContent = editing ? t("editEnd") : t("edit");
+  if (!sel) $("selName").textContent = t("pick");
+  updGyroUi(); buildToggles();
+}
+function setLang(l) { lang = l; localStorage.setItem("nzp_lang", l); applyLang(); }
 
 /* ---------- پیام روی صفحه ---------- */
 let toastT;
@@ -206,7 +260,7 @@ function gw() {
     const w = frame.contentWindow;
     if (w && w.location.href !== "about:blank" && w.document) return w;
   } catch (e) {
-    if (!warned) { warned = true; toast("بازی روی دامنه‌ی دیگری است و دکمه‌ها به آن نمی‌رسند. فایل‌های بازی را داخل پوشه game بگذارید.", 0, true); }
+    if (!warned) { warned = true; toast(t("warn"), 0, true); }
   }
   return null;
 }
@@ -437,15 +491,15 @@ async function gyroPermission() {
 }
 async function toggleGyro(force) {
   const on = force ?? !gyro.on;
-  if (on && !gyro.on && !(await gyroPermission())) return status("اجازه ژیروسکوپ داده نشد");
+  if (on && !gyro.on && !(await gyroPermission())) return status(t("gDenied"));
   gyro.on = on; gyro.rx = gyro.ry = 0; gyro.got = false;
   updGyroUi(); saveSettings();
-  if (on) setTimeout(() => { if (gyro.on && !gyro.got) status("ژیروسکوپ در این دستگاه/مرورگر داده‌ای نمی‌فرستد"); }, 1500);
+  if (on) setTimeout(() => { if (gyro.on && !gyro.got) status(t("gNone")); }, 1500);
 }
 function updGyroUi() {
   $("gyroBtn").classList.toggle("on", gyro.on);
   $("gyroBtn2").classList.toggle("on", gyro.on);
-  $("gyroBtn2").textContent = gyro.on ? "خاموش کردن ژیروسکوپ" : "روشن کردن ژیروسکوپ";
+  $("gyroBtn2").textContent = gyro.on ? t("gOff") : t("gOn");
 }
 /* کالیبره: تشخیص خودکار اینکه کدام محور سنسور چپ/راست است و کدام بالا/پایین */
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -458,13 +512,13 @@ async function calibrate() {
     gyro.cal = {alpha:0, beta:0, gamma:0}; await wait(3000);
     const c = gyro.cal; gyro.cal = null; return c;
   };
-  const h = await step("گوشی را مثل فرمان نگه دارید و ۳ ثانیه چند بار به چپ و راست بچرخانید (مثل نگاه کردن به چپ و راست)");
+  const h = await step(t("cal1"));
   const hAx = Object.keys(h).sort((a, b) => h[b] - h[a])[0];
-  const v = await step("حالا ۳ ثانیه چند بار گوشی را بالا و پایین کنید (مثل نگاه کردن به بالا و پایین)");
+  const v = await step(t("cal2"));
   delete v[hAx];
   const vAx = Object.keys(v).sort((a, b) => v[b] - v[a])[0];
   $("hAxis").value = hAx; $("vAxis").value = vAx; saveSettings();
-  toast(`کالیبره شد ✔  چپ/راست = ${hAx} ، بالا/پایین = ${vAx}. اگر جهتی برعکس بود از تنظیمات «برعکس کردن» را بزنید.`, 6000);
+  toast(t("calDone")(hAx, vAx), 6000);
 }
 
 /* ---------- حلقه نگاه: استیک راست + ژیروسکوپ ---------- */
@@ -555,15 +609,15 @@ function setMode(m) {
 }
 const mine = () => CONTROLS.filter(c => c.m === mode);
 function buildToggles() {
-  const t = $("toggles"); t.innerHTML = "";
+  const box = $("toggles"); box.innerHTML = "";
   const add = (name, el) => {
     const l = document.createElement("label"), cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = !el.classList.contains("off");
     cb.onchange = () => { el.classList.toggle("off", !cb.checked); saveLayout(); };
-    l.append(cb, " " + name); t.append(l);
+    l.append(cb, " " + name); box.append(l);
   };
   mine().forEach(c => add(c.label || c.id, c.el));
-  if (mode === "k") add("ناحیه کشیدن", look);
+  if (mode === "k") add(t("zone"), look);
 }
 function applySize() {
   const f = $("size").value / 100;
@@ -579,9 +633,9 @@ function saveLayout(show) {
   const d = {pos:{}, off:{}, size:$("size").value, alpha:$("alpha").value, sens:$("sens").value, fb:$("fallback").checked};
   d.sc = {};
   mine().forEach(c => { d.pos[c.id] = [c.el.style.left, c.el.style.top]; d.off[c.id] = c.el.classList.contains("off"); d.sc[c.id] = c.sc || 1; });
-  if (mode === "k") { d.off.ZONE = look.classList.contains("off"); d.zone = zone; }
+  if (mode === "k") { d.off.ZONE = look.classList.contains("off"); d.zone = zone; d.zoneV = 2; }
   try { localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {}
-  if (show) status("چیدمان ذخیره شد");
+  if (show) status(t("saved"));
 }
 function loadLayout() {
   let d = {};
@@ -592,27 +646,27 @@ function loadLayout() {
     c.el.classList.toggle("off", !!d.off?.[c.id]);
     c.sc = d.sc?.[c.id] || 1;
   });
-  if (mode === "k") { look.classList.toggle("off", !!d.off?.ZONE); zone = d.zone || {...ZONE_DEFAULT}; applyZone(); }
+  if (mode === "k") { look.classList.toggle("off", !!d.off?.ZONE); zone = (d.zoneV === 2 && d.zone) ? d.zone : {...ZONE_DEFAULT}; applyZone(); }
   $("size").value = d.size || 100; $("alpha").value = d.alpha || 86; $("sens").value = d.sens || 12;
   $("fallback").checked = !!d.fb;
   applySize(); applyAlpha();
 }
-function resetLayout() { localStorage.removeItem(KEY()); loadLayout(); buildToggles(); status("چیدمان بازنشانی شد"); }
+function resetLayout() { localStorage.removeItem(KEY()); loadLayout(); buildToggles(); status(t("resetDone")); }
 
 function toggleEdit() {
   editing = !editing; releaseAll();
   pad.classList.toggle("editing", editing);
   $("editBtn").classList.toggle("on", editing);
-  $("editBtn").textContent = editing ? "پایان ویرایش و ذخیره" : "ویرایش چیدمان";
+  $("editBtn").textContent = editing ? t("editEnd") : t("edit");
   $("editBar").classList.toggle("show", editing);
-  if (editing) { togglePanel(false); toast("دکمه‌ها و کادر آبی را بکشید. یک دکمه را لمس کنید تا اندازه‌اش را پایین صفحه عوض کنید.", 4000); }
+  if (editing) { togglePanel(false); toast(t("editHelp"), 4000); }
   else { selectCtrl(null); saveLayout(true); }
 }
 let sel = null;
 function selectCtrl(c) {
   if (sel) sel.el.classList.remove("sel");
   sel = c;
-  if (!c) { $("selName").textContent = "یک دکمه را لمس کنید"; return; }
+  if (!c) { $("selName").textContent = t("pick"); return; }
   c.el.classList.add("sel");
   $("selName").textContent = c.label || c.id;
   $("selSize").value = Math.round((c.sc || 1) * 100); $("selPct").textContent = $("selSize").value + "%";
@@ -657,8 +711,8 @@ function fullScreen() {
 function startGame() { frame.src = GAME_URL; $("loading").style.display = "none"; }
 
 loadSettings();
-updGyroUi();
 setMode(mode);
+applyLang();
 </script>
 </body>
 </html>
