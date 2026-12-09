@@ -4,227 +4,661 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#000000">
-<title>NZP Virtual Gamepad</title>
+<title>NZP Touch Controller</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:Arial,sans-serif;touch-action:none}
-#game{position:absolute;inset:0;width:100%;height:100%;border:0}
-#loading{position:absolute;z-index:20;inset:0;background:#10151d;display:flex;align-items:center;justify-content:center;text-align:center}
-button{color:white}
-#menu{position:absolute;z-index:30;top:10px;right:10px;border:1px solid #888;background:#222d;border-radius:50%;width:43px;height:43px;font-size:22px}
-#panel{display:none;position:absolute;z-index:40;top:60px;right:10px;width:270px;max-height:85%;overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:14px;touch-action:pan-y}
-#panel button,#panel select{background:#229ed9;border:0;border-radius:8px;padding:9px;color:white;margin:3px}
-#panel label{display:block;margin:10px 0;font-size:13px}
-#panel input{width:100%}
-#toggles{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#toggles label{margin:3px;background:#334155;padding:7px;border-radius:7px}
-#pad{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:.86}
-.ctrl{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;border:2px solid #999;border-radius:50%;background:#08080866;color:#eee;font-weight:bold;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);width:58px;height:58px;font-size:19px}
-.ctrl.active{background:#ffffff55;border-color:white}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#loading{position:absolute;z-index:50;inset:0;background:#10151d;display:flex;align-items:center;justify-content:center;text-align:center}
+#loading button,#panel button,#panel select{background:#229ed9;border:0;border-radius:8px;padding:9px 12px;color:#fff;margin:3px;font-family:inherit}
+#loading button{padding:14px 22px;border-radius:10px;font-size:15px}
+#dock{position:absolute;z-index:30;top:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+#handle{width:56px;height:20px;border:1px solid #888;border-top:0;border-radius:0 0 12px 12px;background:#222b;color:#ccc;font-size:13px;padding:0;line-height:18px}
+#bar{display:none;gap:6px;padding:6px 8px;background:#222d;border:1px solid #666;border-top:0;border-radius:0 0 12px 12px}
+#dock.open #bar{display:flex}
+#dock.open #handle{display:none}
+#bar button{border:1px solid #888;background:#333d;border-radius:50%;width:40px;height:40px;font-size:18px;color:#fff;padding:0}
+#bar button.on{background:#16a34acc;border-color:#fff}
+#toast{display:none;position:absolute;z-index:35;top:60px;left:50%;transform:translateX(-50%);max-width:75%;background:#111e;border:1px solid #666;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.7;text-align:center}
+#toast.err{background:#7f1d1dee}
+#panel{display:none;position:absolute;z-index:40;top:56px;left:50%;transform:translateX(-50%);width:300px;max-height:82%;overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:12px;touch-action:pan-y}
+#panel h3,#panel h4{margin:8px 0 4px}
+#panel label{display:block;margin:8px 0;font-size:13px}
+#panel input[type=range]{width:100%}
+#panel button.on{background:#16a34a}
+#toggles{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#toggles label{margin:0;background:#334155;padding:6px;border-radius:7px;font-size:12px}
+#pad{position:absolute;inset:0;z-index:10;pointer-events:none}
+#look{position:absolute;pointer-events:auto;touch-action:none}
+#look.off{display:none}
+#rz{display:none;position:absolute;left:-12px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:#00e5ff;border:2px solid #fff}
+.editing #look{outline:2px dashed #00e5ff;background:#00e5ff22}
+.editing #rz{display:block}
+.ctrl{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border:2px solid #999;border-radius:50%;background:#08080866;color:#eee;font-weight:bold;font-size:16px;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%)}
+.ctrl.active{background:#ffffff55;border-color:#fff}
 .ctrl.off{display:none}
-#A{border-color:#559b54}
-#B{border-color:#a84646}
-#X{border-color:#397db6}
-#Y{border-color:#a18b38}
-#LB,#RB{border-color:#94834b}
-#LT{border-color:#397db6}
-#RT{border-color:#a95140}
-.stick{width:118px;height:118px;border:3px solid #777;background:#08080855}
-.stick:after{content:"";width:42%;height:42%;border-radius:50%;background:#777;position:absolute}
-.dpad{width:46px;height:46px;border-radius:9px;font-size:25px}
-.small{width:42px;height:42px;font-size:14px}
-#editHint{position:absolute;z-index:25;bottom:8px;left:50%;transform:translateX(-50%);background:#222c;padding:7px 12px;border-radius:8px;font-size:12px;display:none}
+body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
+.stick{border:3px solid #777;background:#08080855;font-size:12px}
+.knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:#888c;pointer-events:none}
+.sq{border-radius:9px}
+#A{border-color:#559b54}#B{border-color:#a84646}#X{border-color:#397db6}#Y{border-color:#a18b38}
+#LB,#RB{border-color:#94834b}#LT{border-color:#397db6}#RT,#FIRE{border-color:#a95140}
+.k.ctrl{border-color:#00e5ff}
 .editing .ctrl{border-style:dashed}
+.ctrl.sel{box-shadow:0 0 0 3px #facc15}
+.stick.sprint{border-color:#facc15;box-shadow:0 0 12px #facc15}
+#editBar{display:none;position:absolute;z-index:36;bottom:8px;left:50%;transform:translateX(-50%);width:min(440px,92%);background:#202b39f2;border:1px solid #657080;border-radius:12px;padding:8px 10px;font-size:13px;align-items:center;gap:8px}
+#editBar.show{display:flex}
+#editBar input{flex:1}
+#editBar button,#typeBar button{background:#229ed9;border:0;border-radius:8px;padding:8px 10px;color:#fff;font-family:inherit}
+#typeBar{display:none;position:absolute;z-index:45;top:6px;left:50%;transform:translateX(-50%);width:min(520px,94%);background:#202b39f5;border:1px solid #657080;border-radius:12px;padding:6px;gap:6px;align-items:center}
+#typeBar.show{display:flex}
+#typeIn{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #657080;background:#0f172a;color:#fff;direction:ltr}
 </style>
 </head>
-<body>
+<body data-mode="x">
 
 <div id="loading">
  <div>
   <h2>NZP Mini App</h2>
-  <button onclick="startGame()" style="background:#229ed9;border:0;border-radius:10px;padding:14px 25px">اجرای بازی</button>
+  <button onclick="startGame()">اجرای بازی</button>
  </div>
 </div>
 
-<iframe id="game" src="about:blank" allow="fullscreen; autoplay" allowfullscreen></iframe>
+<iframe id="game" src="about:blank" allow="fullscreen; autoplay; gamepad" allowfullscreen tabindex="-1"></iframe>
 
-<div id="pad">
- <div class="ctrl stick" id="LS" style="left:15%;top:72%">LS</div>
- <div class="ctrl stick" id="RS" style="left:73%;top:54%">RS</div>
+<div id="pad"><div id="look" class="k"><div id="rz"></div></div></div>
 
- <div class="ctrl dpad" id="UP" style="left:19%;top:13%">▲</div>
- <div class="ctrl dpad" id="LEFT" style="left:14%;top:23%">◀</div>
- <div class="ctrl dpad" id="RIGHT" style="left:24%;top:23%">▶</div>
- <div class="ctrl dpad" id="DOWN" style="left:19%;top:33%">▼</div>
-
- <div class="ctrl" id="LB" style="left:7%;top:43%">LB</div>
- <div class="ctrl" id="RB" style="left:84%;top:28%">RB</div>
- <div class="ctrl" id="LT" style="left:75%;top:84%">LT</div>
- <div class="ctrl" id="RT" style="left:89%;top:72%">RT</div>
-
- <div class="ctrl" id="A" style="left:74%;top:68%">A</div>
- <div class="ctrl" id="B" style="left:94%;top:28%">B</div>
- <div class="ctrl" id="X" style="left:83%;top:52%">X</div>
- <div class="ctrl" id="Y" style="left:94%;top:52%">Y</div>
-
- <div class="ctrl small" id="BACK" style="left:32%;top:10%">Back</div>
- <div class="ctrl small" id="START" style="left:68%;top:10%">Start</div>
- <div class="ctrl small" id="VIEW" style="left:5%;top:28%">◉</div>
- <div class="ctrl small" id="KEYBOARD" style="left:11%;top:28%">⌨</div>
+<div id="dock">
+ <button id="handle" onclick="toggleDock(true)" aria-label="باز کردن نوار">▾</button>
+ <div id="bar">
+  <button onclick="togglePanel()" aria-label="تنظیمات">⚙</button>
+  <button id="modeBtn" onclick="setMode(mode==='x'?'k':'x')" aria-label="تغییر حالت">🎮</button>
+  <button id="gyroBtn" onclick="toggleGyro()" aria-label="ژیروسکوپ">◎</button>
+  <button onclick="openTyping()" aria-label="کیبورد نوشتن">Aa</button>
+  <button onclick="fullScreen()" aria-label="تمام صفحه">⛶</button>
+  <button onclick="toggleDock(false)" aria-label="بستن نوار">▴</button>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="editBar">
+ <span id="selName">یک دکمه را لمس کنید</span>
+ <input id="selSize" type="range" min="40" max="250" value="100" aria-label="اندازه دکمه انتخاب‌شده">
+ <span id="selPct">100%</span>
+ <button onclick="toggleEdit()">پایان</button>
+</div>
+<div id="typeBar">
+ <input id="typeIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type here...">
+ <button onclick="typeEnter()" aria-label="Enter">⏎</button>
+ <button onclick="typeBack()" aria-label="پاک کردن">⌫</button>
+ <button onclick="closeTyping()" aria-label="بستن">✕</button>
 </div>
 
-<button id="menu" onclick="togglePanel()">⚙</button>
-<div id="editHint">حالت ویرایش: دکمه‌ها را بکش و جابه‌جا کن</div>
-
 <div id="panel">
- <h3>تنظیمات دسته Xbox</h3>
- <button onclick="toggleEdit()">روشن/خاموش ویرایش چیدمان</button>
- <label>اندازه دکمه‌ها
-  <input id="size" type="range" min="35" max="170" value="100">
+ <h3>تنظیمات کنترل</h3>
+ <div>
+  <button id="mx" onclick="setMode('x')">دسته Xbox</button>
+  <button id="mk" onclick="setMode('k')">کیبورد و موس</button>
+ </div>
+ <button id="editBtn" onclick="toggleEdit()">ویرایش چیدمان</button>
+ <label>اندازه دکمه‌ها <input id="size" type="range" min="35" max="170" value="100"></label>
+ <label>شفافیت <input id="alpha" type="range" min="20" max="100" value="86"></label>
+ <label>حساسیت نگاه (استیک و کشیدن) <input id="sens" type="range" min="2" max="40" value="12"></label>
+ <label id="fbRow"><input id="fallback" type="checkbox"> در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند</label>
+ <label><input id="sprint" type="checkbox"> اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)</label>
+ <label><input id="direct" type="checkbox"> لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)</label>
+
+ <h4>ژیروسکوپ</h4>
+ <button id="gyroBtn2" onclick="toggleGyro()">روشن کردن ژیروسکوپ</button>
+ <button onclick="calibrate()">کالیبره کردن جهت‌ها</button>
+ <label>ژیروسکوپ کنترل کند:
+  <select id="gyroTarget"><option value="mouse">موس (مستقیم)</option><option value="rs">استیک راست (RS)</option></select>
  </label>
- <label>شفافیت دسته
-  <input id="alpha" type="range" min="20" max="100" value="86">
+ <label>محور چپ/راست:
+  <select id="hAxis"><option value="alpha">alpha</option><option value="beta">beta</option><option value="gamma">gamma</option></select>
  </label>
+ <label>محور بالا/پایین:
+  <select id="vAxis"><option value="alpha">alpha</option><option value="beta">beta</option><option value="gamma">gamma</option></select>
+ </label>
+ <label>حساسیت ژیروسکوپ <input id="gyroSens" type="range" min="1" max="40" value="10"></label>
+ <label><input id="invX" type="checkbox"> برعکس کردن چپ/راست</label>
+ <label><input id="invY" type="checkbox"> برعکس کردن بالا/پایین</label>
+
  <h4>نمایش دکمه‌ها</h4>
  <div id="toggles"></div>
- <button onclick="saveLayout()">ذخیره چیدمان</button>
- <button onclick="loadLayout()">بارگذاری چیدمان</button>
+ <button onclick="saveLayout(true)">ذخیره چیدمان</button>
  <button onclick="resetLayout()">بازنشانی</button>
- <button onclick="fullScreen()">تمام صفحه</button>
  <button onclick="togglePanel()">بستن</button>
  <p id="status" style="font-size:12px"></p>
 </div>
 
 <script>
-const tg=window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand()}
+/* بازی باید روی همین دامنه باشد (پوشه game) */
+const GAME_URL = "game/";
 
-const ids=["LS","RS","UP","LEFT","RIGHT","DOWN","LB","RB","LT","RT","A","B","X","Y","BACK","START","VIEW","KEYBOARD"];
-const pad=document.getElementById("pad");
-let editing=false;
-let positions={};
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); tg.disableVerticalSwipes?.(); }
 
-function startGame(){
- document.getElementById("game").src="https://nzp.gay/";
- document.getElementById("loading").style.display="none";
+/* b = شماره دکمه دسته استاندارد | act = کلید/موس:
+   key:<کلید> | mouse:0 (چپ) | mouse:2 (راست) | wasd | look */
+const CONTROLS = [
+ // ---- دسته Xbox ----
+ {id:"LS",m:"x",stick:"L",act:"wasd",x:15,y:72,s:118},
+ {id:"RS",m:"x",stick:"R",act:"look",x:66,y:74,s:118},
+ {id:"A",m:"x",b:0,act:"key:Space",x:88,y:82},
+ {id:"B",m:"x",b:1,act:"key:Alt",x:95,y:67},
+ {id:"X",m:"x",b:2,act:"key:e",x:81,y:67},
+ {id:"Y",m:"x",b:3,act:"key:Control",x:88,y:52},
+ {id:"LB",m:"x",b:4,act:"key:Enter",x:6,y:50},
+ {id:"RB",m:"x",b:5,act:"key:r",x:94,y:36},
+ {id:"LT",m:"x",b:6,act:"mouse:2",x:6,y:33},
+ {id:"RT",m:"x",b:7,act:"mouse:0",x:94,y:19},
+ {id:"TYPE_X",m:"x",act:"typing",label:"Aa",x:50,y:12,s:42},
+ {id:"BACK",m:"x",b:8,act:"key:Tab",label:"Back",x:38,y:12,s:42},
+ {id:"START",m:"x",b:9,act:"key:Escape",label:"Start",x:62,y:12,s:42},
+ {id:"UP",m:"x",b:12,act:"key:ArrowUp",label:"▲",x:20,y:14,s:46,sq:1},
+ {id:"DOWN",m:"x",b:13,act:"key:ArrowDown",label:"▼",x:20,y:34,s:46,sq:1},
+ {id:"LEFT",m:"x",b:14,act:"key:ArrowLeft",label:"◀",x:15,y:24,s:46,sq:1},
+ {id:"RIGHT",m:"x",b:15,act:"key:ArrowRight",label:"▶",x:25,y:24,s:46,sq:1},
+ // ---- کیبورد و موس ----
+ {id:"MOVE",m:"k",stick:"L",act:"wasd",x:14,y:72,s:140},
+ {id:"LOOK",m:"k",stick:"R",act:"look",x:62,y:70,s:110},
+ {id:"FIRE",m:"k",act:"mouse:0",x:90,y:76,s:86},
+ {id:"SCOPE",m:"k",act:"mouse:2",x:78,y:87,s:64},
+ {id:"JUMP",m:"k",act:"key:Space",x:92,y:54,s:64},
+ {id:"CROUCH",m:"k",act:"key:Alt",x:80,y:64,s:60},
+ {id:"REPAIR",m:"k",act:"key:e",x:80,y:44,s:60},
+ {id:"SWAP",m:"k",act:"key:Control",x:92,y:33,s:60},
+ {id:"ESC",m:"k",act:"key:Escape",label:"Esc",x:62,y:12,s:44},
+ {id:"START_K",m:"k",b:9,act:null,label:"Start",x:72,y:12,s:44},
+ {id:"TYPE_K",m:"k",act:"typing",label:"Aa",x:50,y:12,s:42},
+ {id:"RELOAD",m:"k",act:"key:r",label:"R",x:68,y:46,s:56},
+ {id:"SHIFT",m:"k",act:"key:Shift",label:"⇧",x:6,y:52,s:56},
+ {id:"K_UP",m:"k",act:"key:ArrowUp",label:"▲",x:30,y:14,s:44,sq:1},
+ {id:"K_DOWN",m:"k",act:"key:ArrowDown",label:"▼",x:30,y:32,s:44,sq:1},
+ {id:"ENTER",m:"k",act:"key:Enter",label:"⏎",x:39,y:23,s:46},
+];
+/* ناحیه کشیدن برای نگاه: پیش‌فرض نیمه چپ بالای صفحه (در حالت ویرایش جابه‌جا و بزرگ/کوچک می‌شود) */
+const ZONE_DEFAULT = {l:0, t:0, w:45, h:55};
+
+const pad = document.getElementById("pad");
+const frame = document.getElementById("game");
+const look = document.getElementById("look");
+const $ = id => document.getElementById(id);
+const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+let mode = localStorage.getItem("nzp_mode") || "x";
+let editing = false;
+let zone = {...ZONE_DEFAULT};
+
+/* ---------- پیام روی صفحه ---------- */
+let toastT;
+function toast(t, ms = 2500, err) {
+  const el = $("toast"); el.textContent = t; el.className = err ? "err" : ""; el.style.display = "block";
+  clearTimeout(toastT); if (ms) toastT = setTimeout(() => el.style.display = "none", ms);
 }
+function status(t) { $("status").textContent = t; toast(t); }
 
-function togglePanel(){
- const p=document.getElementById("panel");
- p.style.display=p.style.display==="block"?"none":"block";
-}
-
-function fullScreen(){
- if(tg?.requestFullscreen)tg.requestFullscreen();
- else document.documentElement.requestFullscreen?.();
-}
-
-function toggleEdit(){
- editing=!editing;
- pad.classList.toggle("editing",editing);
- document.getElementById("editHint").style.display=editing?"block":"none";
- document.getElementById("status").textContent=editing?"ویرایش فعال است":"ویرایش خاموش شد";
-}
-
-const toggles=document.getElementById("toggles");
-ids.forEach(id=>{
- const label=document.createElement("label");
- const cb=document.createElement("input");
- cb.type="checkbox";cb.checked=true;
- cb.addEventListener("change",()=>{
-  document.getElementById(id).classList.toggle("off",!cb.checked);
- });
- label.append(cb,document.createTextNode(" "+id));
- toggles.append(label);
-});
-
-document.getElementById("size").addEventListener("input",e=>{
- const factor=Number(e.target.value)/100;
- ids.forEach(id=>{
-  const el=document.getElementById(id);
-  const base=el.classList.contains("stick")?118:
-   el.classList.contains("dpad")?46:
-   el.classList.contains("small")?42:58;
-  el.style.width=base*factor+"px";
-  el.style.height=base*factor+"px";
- });
-});
-
-document.getElementById("alpha").addEventListener("input",e=>{
- pad.style.opacity=Number(e.target.value)/100;
-});
-
-ids.forEach(id=>{
- const el=document.getElementById(id);
- let startX=0,startY=0,origX=0,origY=0,moved=false;
- el.addEventListener("pointerdown",e=>{
-  if(!editing){
-   el.classList.add("active");
-   return;
+/* ---------- پنجره بازی ---------- */
+let warned = false;
+function gw() {
+  try {
+    const w = frame.contentWindow;
+    if (w && w.location.href !== "about:blank" && w.document) return w;
+  } catch (e) {
+    if (!warned) { warned = true; toast("بازی روی دامنه‌ی دیگری است و دکمه‌ها به آن نمی‌رسند. فایل‌های بازی را داخل پوشه game بگذارید.", 0, true); }
   }
+  return null;
+}
+function tgt(w) { return w.document.querySelector("canvas") || w.document.body; }
+function keepFocus() { if (document.activeElement === frame) frame.blur(); }
+
+/* ---------- قلاب‌های داخل بازی ----------
+   ۱) تمام‌صفحه شدن بازی با کلیک غیرفعال می‌شود (تمام‌صفحه را دکمه ⛶ انجام می‌دهد)
+   ۲) Pointer Lock مجازی: بازی فکر می‌کند موس قفل است و حرکت نسبی را برای ایم قبول می‌کند */
+let hookWin = null, locked = null;
+function lockChange(w) { setTimeout(() => { try { w.document.dispatchEvent(new w.Event("pointerlockchange")); } catch (e) {} }, 0); }
+function installHooks() {
+  const w = gw(); if (!w) return;
+  const d = w.document;
+  const fs = function () { return w.Promise.resolve(); };
+  const req = function () { locked = this; lockChange(w); return w.Promise.resolve(); };
+  const ex = function () { locked = null; lockChange(w); };
+  const FS = ["requestFullscreen","webkitRequestFullscreen","webkitRequestFullScreen","mozRequestFullScreen","msRequestFullscreen"];
+  const PL = ["requestPointerLock","mozRequestPointerLock","webkitRequestPointerLock"];
+  const patch = o => { FS.forEach(p => { try { o[p] = fs; } catch (e) {} }); PL.forEach(p => { try { o[p] = req; } catch (e) {} }); };
+  // هر بار روی خود canvas ها هم اعمال شود (اگر موتور قبلاً تابع اصلی را ذخیره کرده باشد)
+  d.querySelectorAll("canvas").forEach(patch);
+  if (hookWin === w) return;
+  hookWin = w; locked = null;
+  patch(w.Element.prototype); patch(d.documentElement);
+  ["exitPointerLock","mozExitPointerLock","webkitExitPointerLock"].forEach(p => { try { d[p] = ex; w.Document.prototype[p] = ex; } catch (e) {} });
+  ["pointerLockElement","mozPointerLockElement","webkitPointerLockElement"].forEach(p => {
+    try { Object.defineProperty(d, p, {get:() => locked, configurable:true}); } catch (e) {} });
+  // دسته مجازی
+  const fn = () => [gp, null, null, null];
+  try { Object.defineProperty(w.navigator, "getGamepads", {value:fn, configurable:true}); }
+  catch (e) { try { w.Navigator.prototype.getGamepads = fn; } catch (_) {} }
+  padEvent(true);
+}
+frame.addEventListener("load", () => { hookWin = null; cur.x = -1; installHooks(); });
+setInterval(installHooks, 500);
+
+/* ---------- کیبورد ---------- */
+const KEYS = {Space:[" ","Space",32],Control:["Control","ControlLeft",17],Alt:["Alt","AltLeft",18],
+  Shift:["Shift","ShiftLeft",16],Escape:["Escape","Escape",27],Tab:["Tab","Tab",9],Enter:["Enter","Enter",13],
+  ArrowUp:["ArrowUp","ArrowUp",38],ArrowDown:["ArrowDown","ArrowDown",40],
+  ArrowLeft:["ArrowLeft","ArrowLeft",37],ArrowRight:["ArrowRight","ArrowRight",39],
+  Backspace:["Backspace","Backspace",8]};
+function keyInfo(k) {
+  if (KEYS[k]) return KEYS[k];
+  const u = k.toUpperCase();
+  return [k.toLowerCase(), /\d/.test(k) ? "Digit" + k : "Key" + u, u.charCodeAt(0)];
+}
+let escSkip = false;
+function sendKey(k, down) {
+  const w = gw(); if (!w) return;
+  // مثل مرورگر واقعی: Esc وقتی موس قفل است، اول قفل را آزاد می‌کند (بازی با این منو را باز می‌کند)
+  if (k === "Escape") {
+    if (down && locked) { locked = null; lockChange(w); escSkip = true; return; }
+    if (!down && escSkip) { escSkip = false; return; }
+  }
+  const [key, code, kc] = keyInfo(k);
+  rawKey(w, down ? "keydown" : "keyup", key, code, kc, 0);
+  keepFocus();
+}
+function rawKey(w, type, key, code, kc, ch) {
+  const ev = new w.KeyboardEvent(type, {key, code, keyCode:kc, which:kc, charCode:ch, bubbles:true, cancelable:true, composed:true});
+  const vals = {keyCode:type === "keypress" ? ch : kc, which:type === "keypress" ? ch : kc, charCode:ch};
+  for (const p in vals) try { Object.defineProperty(ev, p, {get:() => vals[p]}); } catch (e) {}
+  tgt(w).dispatchEvent(ev);
+}
+const tapKey = k => { sendKey(k, true); sendKey(k, false); };
+/* فرستادن یک حرف برای نوشتن (keydown + keypress + keyup) */
+function sendChar(chr) {
+  const w = gw(); if (!w) return;
+  const u = chr.toUpperCase(), cc = chr.charCodeAt(0);
+  let code = "", kc = cc;
+  if (/[a-z]/i.test(chr)) { code = "Key" + u; kc = u.charCodeAt(0); }
+  else if (/\d/.test(chr)) code = "Digit" + chr;
+  else if (chr === " ") code = "Space";
+  rawKey(w, "keydown", chr, code, kc, 0);
+  rawKey(w, "keypress", chr, code, kc, cc);
+  rawKey(w, "keyup", chr, code, kc, 0);
+}
+
+/* ---------- موس با نشانگر مجازی ---------- */
+const cur = {x:-1, y:-1};
+function curPos(w) {
+  if (cur.x < 0) { cur.x = w.innerWidth / 2; cur.y = w.innerHeight / 2; }
+  return cur;
+}
+const mouseBtns = {0:false, 2:false};
+const btnMask = () => (mouseBtns[0] ? 1 : 0) | (mouseBtns[2] ? 2 : 0);
+function sendMouse(btn, down) {
+  const w = gw(); if (!w) return;
+  installHooks();
+  mouseBtns[btn] = down;
+  const c = curPos(w);
+  const o = {bubbles:true, cancelable:true, view:w, button:btn, buttons:btnMask(), clientX:c.x, clientY:c.y, screenX:c.x, screenY:c.y};
+  tgt(w).dispatchEvent(new w.MouseEvent(down ? "mousedown" : "mouseup", o));
+  if (!down && btn === 0) tgt(w).dispatchEvent(new w.MouseEvent("click", o));
+  keepFocus();
+}
+function sendMove(dx, dy) {
+  const w = gw(); if (!w) return;
+  dx = Math.round(dx); dy = Math.round(dy);
+  if (!dx && !dy) return;
+  const c = curPos(w);
+  c.x = clamp(c.x + dx, 0, w.innerWidth - 1); c.y = clamp(c.y + dy, 0, w.innerHeight - 1);
+  tgt(w).dispatchEvent(new w.MouseEvent("mousemove",
+    {bubbles:true, cancelable:true, view:w, movementX:dx, movementY:dy, buttons:btnMask(), clientX:c.x, clientY:c.y, screenX:c.x, screenY:c.y}));
+}
+
+const held = new Map();
+function fire(a, down) {
+  if (a.startsWith("key:")) sendKey(a.slice(4), down);
+  else if (a.startsWith("mouse:")) sendMouse(+a.slice(6), down);
+}
+function act(a, down) {
+  if (!a || a === "wasd" || a === "look") return;
+  const c = held.get(a) || 0;
+  if (down) { held.set(a, c + 1); if (c === 0) fire(a, true); }
+  else if (c > 0) { if (c === 1) { held.delete(a); fire(a, false); } else held.set(a, c - 1); }
+}
+const useKb = c => c.m === "k" || $("fallback").checked;
+
+/* ---------- دسته مجازی Xbox ---------- */
+const gp = {id:"Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)", index:0, connected:true,
+  mapping:"standard", timestamp:0, axes:[0,0,0,0], vibrationActuator:null,
+  buttons:Array.from({length:17}, () => ({pressed:false, touched:false, value:0}))};
+const touchGp = () => gp.timestamp = performance.now();
+function setBtn(i, v) { const b = gp.buttons[i]; b.pressed = b.touched = v; b.value = v ? 1 : 0; touchGp(); }
+function padEvent(on) {
+  const w = gw(); if (!w) return;
+  try { const ev = new w.Event(on ? "gamepadconnected" : "gamepaddisconnected");
+    Object.defineProperty(ev, "gamepad", {value:gp}); w.dispatchEvent(ev); } catch (e) {}
+}
+
+/* ---------- ساخت دکمه‌ها ---------- */
+CONTROLS.forEach(c => {
+  const el = document.createElement("div");
+  el.id = c.id; el.className = "ctrl " + c.m + (c.stick ? " stick" : "") + (c.sq ? " sq" : "");
+  el.textContent = c.label || c.id;
+  if (c.stick) { const k = document.createElement("div"); k.className = "knob"; el.append(k); c.knob = k; }
+  c.el = el; pad.append(el);
+  el.addEventListener("pointerdown", e => down(c, e));
+  el.addEventListener("pointermove", e => move(c, e));
+  ["pointerup","pointercancel","lostpointercapture"].forEach(t => el.addEventListener(t, e => up(c, e)));
+});
+["touchstart","touchmove","touchend","contextmenu"].forEach(t =>
+  pad.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, {passive:false}));
+
+let drag = null;
+function down(c, e) {
+  e.preventDefault(); e.stopPropagation();
+  try { c.el.setPointerCapture(e.pointerId); } catch (_) {}
+  if (editing) { selectCtrl(c); drag = {c, sx:e.clientX, sy:e.clientY, ox:c.el.offsetLeft, oy:c.el.offsetTop}; return; }
+  if (c.act === "typing") return openTyping();
+  if (c.pid != null) return;
+  c.pid = e.pointerId; c.el.classList.add("active");
+  if (c.stick) return move(c, e);
+  if (c.b != null) setBtn(c.b, true);
+  if (useKb(c)) act(c.act, true);
+}
+function move(c, e) {
   e.preventDefault();
-  el.setPointerCapture(e.pointerId);
-  const r=el.getBoundingClientRect();
-  startX=e.clientX;startY=e.clientY;
-  origX=r.left+r.width/2;origY=r.top+r.height/2;
-  moved=true;
- });
- el.addEventListener("pointermove",e=>{
-  if(!editing||!moved)return;
-  const x=origX+e.clientX-startX;
-  const y=origY+e.clientY-startY;
-  el.style.left=(x/innerWidth*100)+"%";
-  el.style.top=(y/innerHeight*100)+"%";
- });
- function end(){
-  moved=false;
-  el.classList.remove("active");
- }
- el.addEventListener("pointerup",end);
- el.addEventListener("pointercancel",end);
- el.addEventListener("pointerleave",()=>{if(!editing)el.classList.remove("active")});
+  if (editing) {
+    if (!drag || drag.c !== c) return;
+    c.el.style.left = ((drag.ox + e.clientX - drag.sx) / innerWidth * 100) + "%";
+    c.el.style.top = ((drag.oy + e.clientY - drag.sy) / innerHeight * 100) + "%";
+    return;
+  }
+  if (!c.stick || c.pid !== e.pointerId) return;
+  const r = c.el.getBoundingClientRect(), rad = r.width / 2;
+  let x = (e.clientX - r.left - rad) / rad, y = (e.clientY - r.top - rad) / rad;
+  const len = Math.hypot(x, y);
+  if (c.stick === "L") setSprint(c, $("sprint").checked && (c.spr ? len > .95 : len > 1.15));
+  if (len > 1) { x /= len; y /= len; }
+  c.knob.style.transform = `translate(${x * rad * .6}px,${y * rad * .6}px)`;
+  stick(c, x, y);
+}
+function up(c, e) {
+  if (editing) { drag = null; return; }
+  if (c.pid !== e.pointerId) return;
+  c.pid = null; c.el.classList.remove("active");
+  if (c.stick) { c.knob.style.transform = ""; setSprint(c, false); return stick(c, 0, 0); }
+  if (c.b != null) setBtn(c.b, false);
+  act(c.act, false);
+}
+/* اسپرینت: Shift (و در حالت Xbox کلیک استیک چپ، دکمه ۱۰) تا وقتی انگشت بیرون حلقه است */
+function setSprint(c, on) {
+  if (!!c.spr === on) return;
+  c.spr = on; c.el.classList.toggle("sprint", on);
+  if (c.m === "x") setBtn(10, on);
+  if (useKb(c)) act("key:Shift", on);
+}
+
+const wasdSets = {}, rStick = {x:0, y:0};
+function stick(c, x, y) {
+  if (c.stick === "R") { rStick.x = x; rStick.y = y; return; }
+  if (c.m === "x") { gp.axes[0] = x; gp.axes[1] = y; touchGp(); }
+  if (!useKb(c)) return;
+  const d = .35, n = new Set();
+  if (y < -d) n.add("key:w");
+  if (y > d) n.add("key:s");
+  if (x < -d) n.add("key:a");
+  if (x > d) n.add("key:d");
+  const o = wasdSets[c.id] || new Set();
+  o.forEach(a => { if (!n.has(a)) act(a, false); });
+  n.forEach(a => { if (!o.has(a)) act(a, true); });
+  wasdSets[c.id] = n;
+}
+
+/* ---------- ژیروسکوپ ---------- */
+const gyro = {on:false, rx:0, ry:0, got:false, cal:null};
+window.addEventListener("devicemotion", e => {
+  if (!gyro.on) return;
+  const r = e.rotationRate; if (!r || r.beta == null) return;
+  gyro.got = true;
+  const raw = {alpha:r.alpha || 0, beta:r.beta || 0, gamma:r.gamma || 0};
+  if (gyro.cal) { for (const k in raw) gyro.cal[k] += Math.abs(raw[k]); return; }
+  const ang = screen.orientation?.angle ?? window.orientation ?? 90;
+  const s = (ang === 270 || ang === -90) ? 1 : -1;
+  const dz = v => Math.abs(v) < 1.5 ? 0 : v;
+  gyro.rx = dz(raw[$("hAxis").value]) * s * ($("invX").checked ? -1 : 1);
+  gyro.ry = dz(raw[$("vAxis").value]) * s * ($("invY").checked ? -1 : 1);
+});
+async function gyroPermission() {
+  if (typeof DeviceMotionEvent?.requestPermission === "function") {
+    try { return await DeviceMotionEvent.requestPermission() === "granted"; } catch (e) { return false; }
+  }
+  return true;
+}
+async function toggleGyro(force) {
+  const on = force ?? !gyro.on;
+  if (on && !gyro.on && !(await gyroPermission())) return status("اجازه ژیروسکوپ داده نشد");
+  gyro.on = on; gyro.rx = gyro.ry = 0; gyro.got = false;
+  updGyroUi(); saveSettings();
+  if (on) setTimeout(() => { if (gyro.on && !gyro.got) status("ژیروسکوپ در این دستگاه/مرورگر داده‌ای نمی‌فرستد"); }, 1500);
+}
+function updGyroUi() {
+  $("gyroBtn").classList.toggle("on", gyro.on);
+  $("gyroBtn2").classList.toggle("on", gyro.on);
+  $("gyroBtn2").textContent = gyro.on ? "خاموش کردن ژیروسکوپ" : "روشن کردن ژیروسکوپ";
+}
+/* کالیبره: تشخیص خودکار اینکه کدام محور سنسور چپ/راست است و کدام بالا/پایین */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function calibrate() {
+  if (!gyro.on) await toggleGyro(true);
+  if (!gyro.on) return;
+  togglePanel(false);
+  const step = async msg => {
+    toast(msg, 0); await wait(1200);
+    gyro.cal = {alpha:0, beta:0, gamma:0}; await wait(3000);
+    const c = gyro.cal; gyro.cal = null; return c;
+  };
+  const h = await step("گوشی را مثل فرمان نگه دارید و ۳ ثانیه چند بار به چپ و راست بچرخانید (مثل نگاه کردن به چپ و راست)");
+  const hAx = Object.keys(h).sort((a, b) => h[b] - h[a])[0];
+  const v = await step("حالا ۳ ثانیه چند بار گوشی را بالا و پایین کنید (مثل نگاه کردن به بالا و پایین)");
+  delete v[hAx];
+  const vAx = Object.keys(v).sort((a, b) => v[b] - v[a])[0];
+  $("hAxis").value = hAx; $("vAxis").value = vAx; saveSettings();
+  toast(`کالیبره شد ✔  چپ/راست = ${hAx} ، بالا/پایین = ${vAx}. اگر جهتی برعکس بود از تنظیمات «برعکس کردن» را بزنید.`, 6000);
+}
+
+/* ---------- حلقه نگاه: استیک راست + ژیروسکوپ ---------- */
+let last = performance.now();
+const acc = {x:0, y:0};
+(function loop(t = performance.now()) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  const gs = +$("gyroSens").value, sens = +$("sens").value;
+  let rx = rStick.x, ry = rStick.y;
+  if (gyro.on && $("gyroTarget").value === "rs") { rx = clamp(rx + gyro.rx * gs / 1500); ry = clamp(ry + gyro.ry * gs / 1500); }
+  const gx = mode === "x" ? rx : 0, gy = mode === "x" ? ry : 0;
+  if (gp.axes[2] !== gx || gp.axes[3] !== gy) { gp.axes[2] = gx; gp.axes[3] = gy; touchGp(); }
+  let mx = 0, my = 0;
+  if (mode === "k" || $("fallback").checked) { mx += rx * sens * dt * 60; my += ry * sens * dt * 60; }
+  if (gyro.on && $("gyroTarget").value === "mouse") { mx += gyro.rx * gs * dt * .8; my += gyro.ry * gs * dt * .8; }
+  acc.x += mx; acc.y += my;
+  const sx = Math.trunc(acc.x), sy = Math.trunc(acc.y);
+  if (sx || sy) { acc.x -= sx; acc.y -= sy; sendMove(sx, sy); }
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- ناحیه کشیدن برای نگاه ---------- */
+function applyZone() {
+  look.style.left = zone.l + "%"; look.style.top = zone.t + "%";
+  look.style.width = zone.w + "%"; look.style.height = zone.h + "%";
+}
+let lp = null, zEdit = null;
+look.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  try { look.setPointerCapture(e.pointerId); } catch (_) {}
+  if (editing) { zEdit = {resize:e.target.id === "rz", sx:e.clientX, sy:e.clientY, z:{...zone}}; return; }
+  if (lp) return;
+  lp = {id:e.pointerId, x:e.clientX, y:e.clientY};
+});
+look.addEventListener("pointermove", e => {
+  if (editing) {
+    if (!zEdit) return;
+    const dx = (e.clientX - zEdit.sx) / innerWidth * 100, dy = (e.clientY - zEdit.sy) / innerHeight * 100, z = zEdit.z;
+    if (zEdit.resize) { // دستگیره گوشه پایین-چپ
+      const w = clamp(z.w - dx, 10, 100), h = clamp(z.h + dy, 10, 100);
+      zone = {l:clamp(z.l + z.w - w, 0, 100 - w), t:z.t, w, h};
+    } else zone = {...z, l:clamp(z.l + dx, 0, 100 - z.w), t:clamp(z.t + dy, 0, 100 - z.h)};
+    return applyZone();
+  }
+  if (!lp || lp.id !== e.pointerId) return;
+  const k = $("sens").value / 12;
+  sendMove((e.clientX - lp.x) * k, (e.clientY - lp.y) * k);
+  lp.x = e.clientX; lp.y = e.clientY;
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(t => look.addEventListener(t, e => {
+  zEdit = null; if (lp && lp.id === e.pointerId) lp = null; }));
+
+function releaseAll() {
+  CONTROLS.forEach(c => { c.pid = null; c.spr = false; c.el.classList.remove("active", "sprint"); if (c.knob) c.knob.style.transform = ""; });
+  [...held.keys()].forEach(a => fire(a, false)); held.clear();
+  for (const k in wasdSets) delete wasdSets[k];
+  rStick.x = rStick.y = 0; lp = null; gp.axes.fill(0);
+  gp.buttons.forEach((b, i) => setBtn(i, false));
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+
+/* ---------- تنظیمات عمومی ---------- */
+function applyDirect() { frame.style.pointerEvents = $("direct").checked ? "auto" : "none"; }
+const SET_IDS = ["sprint","direct","gyroTarget","gyroSens","invX","invY","hAxis","vAxis"];
+function saveSettings() {
+  const d = {gyroOn:gyro.on};
+  SET_IDS.forEach(id => d[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value);
+  try { localStorage.setItem("nzp_settings", JSON.stringify(d)); } catch (e) {}
+}
+function loadSettings() {
+  let d = {}; try { d = JSON.parse(localStorage.getItem("nzp_settings") || "{}"); } catch (e) {}
+  const def = {sprint:true, direct:false, gyroTarget:"mouse", gyroSens:10, invX:false, invY:false, hAxis:"alpha", vAxis:"beta"};
+  SET_IDS.forEach(id => { const v = d[id] ?? def[id]; if ($(id).type === "checkbox") $(id).checked = !!v; else $(id).value = v; });
+  applyDirect();
+}
+SET_IDS.forEach(id => $(id).addEventListener("change", () => { applyDirect(); saveSettings(); }));
+$("fallback").addEventListener("change", () => { releaseAll(); saveLayout(); });
+
+/* ---------- حالت و چیدمان ---------- */
+function setMode(m) {
+  releaseAll();
+  mode = m; document.body.dataset.mode = m;
+  localStorage.setItem("nzp_mode", m);
+  $("modeBtn").textContent = m === "x" ? "🎮" : "⌨";
+  $("mx").classList.toggle("on", m === "x"); $("mk").classList.toggle("on", m === "k");
+  $("fbRow").style.display = m === "x" ? "block" : "none";
+  loadLayout(); buildToggles();
+}
+const mine = () => CONTROLS.filter(c => c.m === mode);
+function buildToggles() {
+  const t = $("toggles"); t.innerHTML = "";
+  const add = (name, el) => {
+    const l = document.createElement("label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !el.classList.contains("off");
+    cb.onchange = () => { el.classList.toggle("off", !cb.checked); saveLayout(); };
+    l.append(cb, " " + name); t.append(l);
+  };
+  mine().forEach(c => add(c.label || c.id, c.el));
+  if (mode === "k") add("ناحیه کشیدن", look);
+}
+function applySize() {
+  const f = $("size").value / 100;
+  mine().forEach(c => { const s = (c.s || 58) * f * (c.sc || 1); c.el.style.width = c.el.style.height = s + "px"; });
+}
+function applyAlpha() { pad.style.opacity = $("alpha").value / 100; }
+$("size").addEventListener("input", () => { applySize(); saveLayout(); });
+$("alpha").addEventListener("input", () => { applyAlpha(); saveLayout(); });
+$("sens").addEventListener("change", () => saveLayout());
+
+const KEY = () => "nzp_layout_v3_" + mode;
+function saveLayout(show) {
+  const d = {pos:{}, off:{}, size:$("size").value, alpha:$("alpha").value, sens:$("sens").value, fb:$("fallback").checked};
+  d.sc = {};
+  mine().forEach(c => { d.pos[c.id] = [c.el.style.left, c.el.style.top]; d.off[c.id] = c.el.classList.contains("off"); d.sc[c.id] = c.sc || 1; });
+  if (mode === "k") { d.off.ZONE = look.classList.contains("off"); d.zone = zone; }
+  try { localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {}
+  if (show) status("چیدمان ذخیره شد");
+}
+function loadLayout() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY()) || "{}"); } catch (e) {}
+  mine().forEach(c => {
+    const p = d.pos?.[c.id];
+    c.el.style.left = p?.[0] || c.x + "%"; c.el.style.top = p?.[1] || c.y + "%";
+    c.el.classList.toggle("off", !!d.off?.[c.id]);
+    c.sc = d.sc?.[c.id] || 1;
+  });
+  if (mode === "k") { look.classList.toggle("off", !!d.off?.ZONE); zone = d.zone || {...ZONE_DEFAULT}; applyZone(); }
+  $("size").value = d.size || 100; $("alpha").value = d.alpha || 86; $("sens").value = d.sens || 12;
+  $("fallback").checked = !!d.fb;
+  applySize(); applyAlpha();
+}
+function resetLayout() { localStorage.removeItem(KEY()); loadLayout(); buildToggles(); status("چیدمان بازنشانی شد"); }
+
+function toggleEdit() {
+  editing = !editing; releaseAll();
+  pad.classList.toggle("editing", editing);
+  $("editBtn").classList.toggle("on", editing);
+  $("editBtn").textContent = editing ? "پایان ویرایش و ذخیره" : "ویرایش چیدمان";
+  $("editBar").classList.toggle("show", editing);
+  if (editing) { togglePanel(false); toast("دکمه‌ها و کادر آبی را بکشید. یک دکمه را لمس کنید تا اندازه‌اش را پایین صفحه عوض کنید.", 4000); }
+  else { selectCtrl(null); saveLayout(true); }
+}
+let sel = null;
+function selectCtrl(c) {
+  if (sel) sel.el.classList.remove("sel");
+  sel = c;
+  if (!c) { $("selName").textContent = "یک دکمه را لمس کنید"; return; }
+  c.el.classList.add("sel");
+  $("selName").textContent = c.label || c.id;
+  $("selSize").value = Math.round((c.sc || 1) * 100); $("selPct").textContent = $("selSize").value + "%";
+}
+$("selSize").addEventListener("input", () => {
+  $("selPct").textContent = $("selSize").value + "%";
+  if (!sel) return;
+  sel.sc = $("selSize").value / 100; applySize();
 });
 
-function saveLayout(){
- const data={positions:{},visible:{},size:document.getElementById("size").value,alpha:document.getElementById("alpha").value};
- ids.forEach(id=>{
-  const el=document.getElementById(id);
-  data.positions[id]={left:el.style.left||getComputedStyle(el).left,top:el.style.top||getComputedStyle(el).top};
-  data.visible[id]=!el.classList.contains("off");
- });
- localStorage.setItem("nzp_gamepad_layout",JSON.stringify(data));
- document.getElementById("status").textContent="چیدمان ذخیره شد";
+/* ---------- کیبورد نوشتن (پیام، تغییر نام) ---------- */
+const typeIn = $("typeIn");
+let prevVal = "";
+function openTyping() {
+  releaseAll();
+  $("typeBar").classList.add("show");
+  typeIn.value = ""; prevVal = "";
+  typeIn.focus();
 }
-
-function loadLayout(){
- const raw=localStorage.getItem("nzp_gamepad_layout");
- if(!raw){document.getElementById("status").textContent="چیدمانی ذخیره نشده";return}
- const data=JSON.parse(raw);
- ids.forEach(id=>{
-  const el=document.getElementById(id);
-  if(data.positions?.[id]){
-   el.style.left=data.positions[id].left;
-   el.style.top=data.positions[id].top;
-  }
-  if(data.visible?.[id]===false)el.classList.add("off");
-  else el.classList.remove("off");
-  const cb=[...toggles.querySelectorAll("input")][ids.indexOf(id)];
-  if(cb)cb.checked=!el.classList.contains("off");
- });
- document.getElementById("size").value=data.size||100;
- document.getElementById("alpha").value=data.alpha||86;
- document.getElementById("size").dispatchEvent(new Event("input"));
- document.getElementById("alpha").dispatchEvent(new Event("input"));
- document.getElementById("status").textContent="چیدمان بارگذاری شد";
+function closeTyping() { typeIn.blur(); $("typeBar").classList.remove("show"); }
+typeIn.addEventListener("input", () => {
+  const v = typeIn.value; let i = 0;
+  while (i < prevVal.length && i < v.length && prevVal[i] === v[i]) i++;
+  for (let k = 0; k < prevVal.length - i; k++) tapKey("Backspace");
+  for (const ch of v.slice(i)) sendChar(ch);
+  prevVal = v;
+});
+typeIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); typeEnter(); } });
+function typeEnter() { tapKey("Enter"); typeIn.value = ""; prevVal = ""; typeIn.focus(); }
+function typeBack() { tapKey("Backspace"); typeIn.value = typeIn.value.slice(0, -1); prevVal = typeIn.value; typeIn.focus(); }
+function togglePanel(force) {
+  const p = $("panel"), show = force ?? p.style.display !== "block";
+  p.style.display = show ? "block" : "none";
 }
-
-function resetLayout(){
- localStorage.removeItem("nzp_gamepad_layout");
- location.reload();
+function toggleDock(open) {
+  $("dock").classList.toggle("open", open);
+  if (!open) togglePanel(false);
 }
+function fullScreen() {
+  if (tg?.requestFullscreen) tg.requestFullscreen(); else document.documentElement.requestFullscreen?.();
+}
+function startGame() { frame.src = GAME_URL; $("loading").style.display = "none"; }
 
-loadLayout();
+loadSettings();
+updGyroUi();
+setMode(mode);
 </script>
 </body>
 </html>
