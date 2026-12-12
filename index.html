@@ -54,6 +54,7 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 #editBar button,#typeBar button{background:#229ed9;border:0;border-radius:8px;padding:8px 10px;color:#fff;font-family:inherit}
 #typeBar{display:none;position:absolute;z-index:45;top:6px;left:50%;transform:translateX(-50%);width:min(520px,94%);background:#202b39f5;border:1px solid #657080;border-radius:12px;padding:6px;gap:6px;align-items:center}
 #typeBar.show{display:flex}
+#joinAddr{width:100%;direction:ltr;font-size:14px;padding:8px;border-radius:8px;border:1px solid #657080;background:#0f172a;color:#fff;margin:4px 0}
 #typeIn{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #657080;background:#0f172a;color:#fff;direction:ltr}
 </style>
 </head>
@@ -86,6 +87,7 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
  <span id="selName"></span>
  <input id="selSize" type="range" min="40" max="250" value="100" aria-label="اندازه دکمه انتخاب‌شده">
  <span id="selPct">100%</span>
+ <button id="delBtn" onclick="deleteSel()" style="display:none;background:#b91c1c" data-i18n="del">حذف</button>
  <button onclick="toggleEdit()" data-i18n="done">پایان</button>
 </div>
 <div id="typeBar">
@@ -112,6 +114,12 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
  <label id="fbRow"><input id="fallback" type="checkbox"> <span data-i18n="fallback">در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند</span></label>
  <label><input id="sprint" type="checkbox"> <span data-i18n="sprint">اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)</span></label>
  <label><input id="direct" type="checkbox"> <span data-i18n="direct">لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)</span></label>
+ <label><span data-i18n="fpsL">سقف FPS بازی (از اجرای بعدی)</span>
+  <select id="fpsLimit"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="0">default</option></select>
+ </label>
+ <label><span data-i18n="kTarget">مقصد ارسال کلیدها (برای بازی‌های دیگر؛ NZP = document)</span>
+  <select id="kTarget"><option value="document">document</option><option value="canvas">canvas</option><option value="window">window</option></select>
+ </label>
 
  <h4 data-i18n="gyro">ژیروسکوپ</h4>
  <button id="gyroBtn2" onclick="toggleGyro()"></button>
@@ -128,6 +136,15 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
  <label><span data-i18n="gSens">حساسیت ژیروسکوپ</span> <input id="gyroSens" type="range" min="1" max="40" value="10"></label>
  <label><input id="invX" type="checkbox"> <span data-i18n="invX">برعکس کردن چپ/راست</span></label>
  <label><input id="invY" type="checkbox"> <span data-i18n="invY">برعکس کردن بالا/پایین</span></label>
+
+ <h4 data-i18n="net">چندنفره</h4>
+ <input id="joinAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.43.1:27500">
+ <button onclick="joinServer()" data-i18n="join">اتصال</button>
+ <button onclick="toggleConsole()" data-i18n="cons">کنسول بازی</button>
+
+ <h4 data-i18n="custom">دکمه سفارشی</h4>
+ <select id="customKey"></select>
+ <button onclick="addCustom()" data-i18n="addBtn">افزودن دکمه</button>
 
  <h4 data-i18n="show">نمایش دکمه‌ها</h4>
  <div id="toggles"></div>
@@ -205,8 +222,14 @@ const I18N = {
   direct:"لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)",
   gyro:"ژیروسکوپ",calib:"کالیبره کردن جهت‌ها",gTarget:"ژیروسکوپ کنترل کند:",gMouse:"موس (مستقیم)",gRs:"استیک راست (RS)",
   hAxis:"محور چپ/راست:",vAxis:"محور بالا/پایین:",gSens:"حساسیت ژیروسکوپ",invX:"برعکس کردن چپ/راست",invY:"برعکس کردن بالا/پایین",
+  custom:"دکمه سفارشی (هر کلید کیبورد)",addBtn:"افزودن دکمه",del:"حذف",customAdded:"دکمه اضافه شد (وسط صفحه). بکشیدش و جابه‌جا کنید.",
+  net:"چندنفره (شبکه محلی)",join:"اتصال به سرور",cons:"کنسول بازی",
+  mixed:"این صفحه با https باز شده و مرورگر اجازه اتصال ws:// به شبکه محلی را نمی‌دهد. صفحه را از آدرس http سرور محلی (lan-host.sh) باز کنید.",
   show:"نمایش دکمه‌ها",save:"ذخیره چیدمان",reset:"بازنشانی",close:"بستن",
   edit:"ویرایش چیدمان",editEnd:"پایان ویرایش و ذخیره",pick:"یک دکمه را لمس کنید",zone:"ناحیه کشیدن",
+  fpsL:"سقف FPS بازی (از اجرای بعدی بازی اعمال می‌شود)",
+  kTarget:"مقصد ارسال کلیدها (برای بازی‌های دیگر؛ NZP = document)",
+  fsFail:"تمام‌صفحه در این مرورگر پشتیبانی نمی‌شود. از منوی مرورگر «Add to Home screen» یا «Desktop site/Full screen» را امتحان کنید.",
   gOn:"روشن کردن ژیروسکوپ",gOff:"خاموش کردن ژیروسکوپ",
   warn:"بازی روی دامنه‌ی دیگری است و دکمه‌ها به آن نمی‌رسند. فایل‌های بازی را داخل پوشه game بگذارید.",
   saved:"چیدمان ذخیره شد",resetDone:"چیدمان بازنشانی شد",
@@ -222,8 +245,14 @@ const I18N = {
   direct:"Touch the game screen directly (off = virtual buttons only)",
   gyro:"Gyroscope",calib:"Calibrate directions",gTarget:"Gyroscope controls:",gMouse:"Mouse (direct)",gRs:"Right stick (RS)",
   hAxis:"Left/right axis:",vAxis:"Up/down axis:",gSens:"Gyroscope sensitivity",invX:"Invert left/right",invY:"Invert up/down",
+  custom:"Custom button (any keyboard key)",addBtn:"Add button",del:"Delete",customAdded:"Button added in the middle. Drag it where you want.",
+  net:"Multiplayer (local network)",join:"Join server",cons:"Game console",
+  mixed:"This page is https, so the browser blocks ws:// connections to a local network. Open the page from the local http server (lan-host.sh) instead.",
   show:"Show buttons",save:"Save layout",reset:"Reset",close:"Close",
   edit:"Edit layout",editEnd:"Finish editing & save",pick:"Touch a button",zone:"Swipe area",
+  fpsL:"Game FPS limit (applies the next time the game starts)",
+  kTarget:"Key event target (other games; NZP = document)",
+  fsFail:"Fullscreen is not supported in this browser. Try the browser menu (Add to Home screen).",
   gOn:"Turn gyroscope on",gOff:"Turn gyroscope off",
   warn:"The game is on another domain, so the buttons can't reach it. Put the game files in the game folder of this repo.",
   saved:"Layout saved",resetDone:"Layout reset",
@@ -304,6 +333,16 @@ const KEYS = {Space:[" ","Space",32],Control:["Control","ControlLeft",17],Alt:["
   ArrowUp:["ArrowUp","ArrowUp",38],ArrowDown:["ArrowDown","ArrowDown",40],
   ArrowLeft:["ArrowLeft","ArrowLeft",37],ArrowRight:["ArrowRight","ArrowRight",39],
   Backspace:["Backspace","Backspace",8]};
+/* همه‌ی کلیدهای کیبورد (برای دکمه‌های سفارشی) */
+Object.assign(KEYS, {Delete:["Delete","Delete",46], Insert:["Insert","Insert",45], Home:["Home","Home",36], End:["End","End",35],
+  PageUp:["PageUp","PageUp",33], PageDown:["PageDown","PageDown",34], CapsLock:["CapsLock","CapsLock",20],
+  NumpadAdd:["+","NumpadAdd",107], NumpadSubtract:["-","NumpadSubtract",109], NumpadMultiply:["*","NumpadMultiply",106],
+  NumpadDivide:["/","NumpadDivide",111], NumpadDecimal:[".","NumpadDecimal",110], NumpadEnter:["Enter","NumpadEnter",13],
+  Backquote:["`","Backquote",192], Minus:["-","Minus",189], Equal:["=","Equal",187], BracketLeft:["[","BracketLeft",219],
+  BracketRight:["]","BracketRight",221], Backslash:["\\","Backslash",220], Semicolon:[";","Semicolon",186],
+  Quote:["'","Quote",222], Comma:[",","Comma",188], Period:[".","Period",190], Slash:["/","Slash",191]});
+for (let i = 1; i <= 12; i++) KEYS["F" + i] = ["F" + i, "F" + i, 111 + i];
+for (let i = 0; i <= 9; i++) KEYS["Numpad" + i] = [String(i), "Numpad" + i, 96 + i];
 function keyInfo(k) {
   if (KEYS[k]) return KEYS[k];
   const u = k.toUpperCase();
@@ -321,24 +360,57 @@ function sendKey(k, down) {
   rawKey(w, down ? "keydown" : "keyup", key, code, kc, 0);
   keepFocus();
 }
+/* موتور NZP روی canvas هر کلید را دوبار می‌گیرد، پس پیش‌فرض document است. برای بازی‌های دیگر از تنظیمات عوض کنید */
+function keyTarget(w) { const k = $("kTarget").value; return k === "canvas" ? tgt(w) : k === "window" ? w : w.document; }
 function rawKey(w, type, key, code, kc, ch) {
   const ev = new w.KeyboardEvent(type, {key, code, keyCode:kc, which:kc, charCode:ch, bubbles:true, cancelable:true, composed:true});
   const vals = {keyCode:type === "keypress" ? ch : kc, which:type === "keypress" ? ch : kc, charCode:ch};
   for (const p in vals) try { Object.defineProperty(ev, p, {get:() => vals[p]}); } catch (e) {}
-  tgt(w).dispatchEvent(ev);
+  keyTarget(w).dispatchEvent(ev);
 }
 const tapKey = k => { sendKey(k, true); sendKey(k, false); };
-/* فرستادن یک حرف برای نوشتن (keydown + keypress + keyup) */
+/* فرستادن یک حرف برای نوشتن.
+   موتور هم از keydown و هم از keypress حرف را می‌گیرد؛ پس فقط keydown+keyup می‌فرستیم (مثل تایپ واقعی) تا حرف سه‌بار نیفتد */
+const PUNCT = {".":["Period",190],",":["Comma",188],"/":["Slash",191],":":["Semicolon",186],";":["Semicolon",186],
+  "-":["Minus",189],"_":["Minus",189],"=":["Equal",187],"+":["Equal",187],"'":["Quote",222],'"':["Quote",222],
+  "[":["BracketLeft",219],"]":["BracketRight",221],"\\":["Backslash",220],"`":["Backquote",192]};
 function sendChar(chr) {
   const w = gw(); if (!w) return;
-  const u = chr.toUpperCase(), cc = chr.charCodeAt(0);
-  let code = "", kc = cc;
+  const u = chr.toUpperCase();
+  let code = "", kc = chr.charCodeAt(0);
   if (/[a-z]/i.test(chr)) { code = "Key" + u; kc = u.charCodeAt(0); }
   else if (/\d/.test(chr)) code = "Digit" + chr;
   else if (chr === " ") code = "Space";
-  rawKey(w, "keydown", chr, code, kc, 0);
-  rawKey(w, "keypress", chr, code, kc, cc);
-  rawKey(w, "keyup", chr, code, kc, 0);
+  else if (PUNCT[chr]) { code = PUNCT[chr][0]; kc = PUNCT[chr][1]; }
+  const shift = /[A-Z:_+"?<>{}|~!@#$%^&*()]/.test(chr);
+  modKey(w, "keydown", chr, code, kc, shift);
+  modKey(w, "keyup", chr, code, kc, shift);
+}
+
+/* ---------- کنسول و اتصال به سرور ---------- */
+function modKey(w, type, key, code, kc, shift) {
+  const ev = new w.KeyboardEvent(type, {key, code, keyCode:kc, which:kc, shiftKey:shift, bubbles:true, cancelable:true, composed:true});
+  for (const p of ["keyCode","which"]) try { Object.defineProperty(ev, p, {get:() => kc}); } catch (e) {}
+  keyTarget(w).dispatchEvent(ev);
+}
+/* Shift+Esc = کنسول موتور FTE */
+function toggleConsole() {
+  const w = gw(); if (!w) return;
+  modKey(w, "keydown", "Shift", "ShiftLeft", 16, true);
+  modKey(w, "keydown", "Escape", "Escape", 27, true);
+  modKey(w, "keyup", "Escape", "Escape", 27, true);
+  modKey(w, "keyup", "Shift", "ShiftLeft", 16, false);
+}
+async function joinServer() {
+  const a = $("joinAddr").value.trim(); if (!a) return;
+  try { localStorage.setItem("nzp_join", a); } catch (e) {}
+  const addr = (a.startsWith("/") || a.includes("://")) ? a : "ws://" + a;
+  if (location.protocol === "https:" && addr.startsWith("ws://")) return toast(t("mixed"), 8000, true);
+  togglePanel(false); releaseAll();
+  toggleConsole(); await wait(400);
+  for (const ch of "connect " + addr) sendChar(ch);
+  tapKey("Enter"); await wait(400);
+  toggleConsole();
 }
 
 /* ---------- موس با نشانگر مجازی ---------- */
@@ -347,8 +419,8 @@ function curPos(w) {
   if (cur.x < 0) { cur.x = w.innerWidth / 2; cur.y = w.innerHeight / 2; }
   return cur;
 }
-const mouseBtns = {0:false, 2:false};
-const btnMask = () => (mouseBtns[0] ? 1 : 0) | (mouseBtns[2] ? 2 : 0);
+const mouseBtns = {0:false, 1:false, 2:false};
+const btnMask = () => (mouseBtns[0] ? 1 : 0) | (mouseBtns[2] ? 2 : 0) | (mouseBtns[1] ? 4 : 0);
 function sendMouse(btn, down) {
   const w = gw(); if (!w) return;
   installHooks();
@@ -380,7 +452,7 @@ function act(a, down) {
   if (down) { held.set(a, c + 1); if (c === 0) fire(a, true); }
   else if (c > 0) { if (c === 1) { held.delete(a); fire(a, false); } else held.set(a, c - 1); }
 }
-const useKb = c => c.m === "k" || $("fallback").checked;
+const useKb = c => c.m === "k" || c.custom || $("fallback").checked;
 
 /* ---------- دسته مجازی Xbox ---------- */
 const gp = {id:"Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)", index:0, connected:true,
@@ -395,7 +467,7 @@ function padEvent(on) {
 }
 
 /* ---------- ساخت دکمه‌ها ---------- */
-CONTROLS.forEach(c => {
+function buildCtrl(c) {
   const el = document.createElement("div");
   el.id = c.id; el.className = "ctrl " + c.m + (c.stick ? " stick" : "") + (c.sq ? " sq" : "");
   el.textContent = c.label || c.id;
@@ -404,7 +476,61 @@ CONTROLS.forEach(c => {
   el.addEventListener("pointerdown", e => down(c, e));
   el.addEventListener("pointermove", e => move(c, e));
   ["pointerup","pointercancel","lostpointercapture"].forEach(t => el.addEventListener(t, e => up(c, e)));
-});
+}
+CONTROLS.forEach(buildCtrl);
+
+/* ---------- دکمه‌های سفارشی: هر کلید کیبورد یا کلیک موس ---------- */
+const KEY_GROUPS = (() => {
+  const g = [], add = (name, items) => g.push([name, items]);
+  add("Letters", "abcdefghijklmnopqrstuvwxyz".split("").map(c => [c, c.toUpperCase()]));
+  add("Numbers", "0123456789".split("").map(c => [c, c]));
+  add("Function", Array.from({length:12}, (_, i) => ["F" + (i + 1), "F" + (i + 1)]));
+  add("Arrows", [["ArrowUp","↑"],["ArrowDown","↓"],["ArrowLeft","←"],["ArrowRight","→"]]);
+  add("Special", [["Space","Space"],["Enter","Enter"],["Escape","Esc"],["Tab","Tab"],["Backspace","⌫"],["Delete","Del"],["Insert","Ins"],
+    ["Home","Home"],["End","End"],["PageUp","PgUp"],["PageDown","PgDn"],["Shift","Shift"],["Control","Ctrl"],["Alt","Alt"],["CapsLock","Caps"]]);
+  add("Symbols", [["Backquote","`"],["Minus","-"],["Equal","="],["BracketLeft","["],["BracketRight","]"],["Backslash","\\"],
+    ["Semicolon",";"],["Quote","'"],["Comma",","],["Period","."],["Slash","/"]]);
+  add("Numpad", [...Array.from({length:10}, (_, i) => ["Numpad" + i, "N" + i]), ["NumpadAdd","N+"],["NumpadSubtract","N-"],
+    ["NumpadMultiply","N*"],["NumpadDivide","N/"],["NumpadDecimal","N."],["NumpadEnter","N⏎"]]);
+  add("Mouse", [["mouse:0","LMB"],["mouse:2","RMB"],["mouse:1","MMB"]]);
+  return g;
+})();
+(function fillKeySelect() {
+  const sel = $("customKey");
+  KEY_GROUPS.forEach(([name, items]) => {
+    const og = document.createElement("optgroup"); og.label = name;
+    items.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l + (l.toLowerCase() === v.toLowerCase() ? "" : "  (" + v + ")"); og.append(o); });
+    sel.append(og);
+  });
+})();
+const keyLabel = v => { for (const [, items] of KEY_GROUPS) for (const [val, l] of items) if (val === v) return l; return v; };
+function saveCustoms() {
+  ["x", "k"].forEach(m => {
+    const list = CONTROLS.filter(c => c.custom && c.m === m).map(c => ({id:c.id, act:c.act, label:c.label, x:c.x, y:c.y, s:c.s}));
+    try { localStorage.setItem("nzp_custom_" + m, JSON.stringify(list)); } catch (e) {}
+  });
+}
+function loadCustoms() {
+  ["x", "k"].forEach(m => {
+    let list = []; try { list = JSON.parse(localStorage.getItem("nzp_custom_" + m) || "[]"); } catch (e) {}
+    list.forEach(d => { const c = {...d, m, custom:true}; CONTROLS.push(c); buildCtrl(c); });
+  });
+}
+function addCustom() {
+  const v = $("customKey").value; if (!v) return;
+  const c = {id:"C" + Date.now().toString(36), m:mode, custom:true, act:v.startsWith("mouse:") ? v : "key:" + v, label:keyLabel(v), x:50, y:50, s:56};
+  CONTROLS.push(c); buildCtrl(c); saveCustoms();
+  loadLayout(); buildToggles();
+  togglePanel(false);
+  if (!editing) toggleEdit();
+  selectCtrl(c); toast(t("customAdded"), 4000);
+}
+function deleteSel() {
+  if (!sel || !sel.custom) return;
+  const c = sel; selectCtrl(null);
+  c.el.remove(); CONTROLS.splice(CONTROLS.indexOf(c), 1);
+  saveCustoms(); saveLayout(); buildToggles();
+}
 ["touchstart","touchmove","touchend","contextmenu"].forEach(t =>
   pad.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, {passive:false}));
 
@@ -582,7 +708,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) relea
 
 /* ---------- تنظیمات عمومی ---------- */
 function applyDirect() { frame.style.pointerEvents = $("direct").checked ? "auto" : "none"; }
-const SET_IDS = ["sprint","direct","gyroTarget","gyroSens","invX","invY","hAxis","vAxis"];
+const SET_IDS = ["fpsLimit","kTarget","sprint","direct","gyroTarget","gyroSens","invX","invY","hAxis","vAxis"];
 function saveSettings() {
   const d = {gyroOn:gyro.on};
   SET_IDS.forEach(id => d[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value);
@@ -590,7 +716,7 @@ function saveSettings() {
 }
 function loadSettings() {
   let d = {}; try { d = JSON.parse(localStorage.getItem("nzp_settings") || "{}"); } catch (e) {}
-  const def = {sprint:true, direct:false, gyroTarget:"mouse", gyroSens:10, invX:false, invY:false, hAxis:"alpha", vAxis:"beta"};
+  const def = {fpsLimit:"60", kTarget:"document", sprint:true, direct:false, gyroTarget:"mouse", gyroSens:10, invX:false, invY:false, hAxis:"alpha", vAxis:"beta"};
   SET_IDS.forEach(id => { const v = d[id] ?? def[id]; if ($(id).type === "checkbox") $(id).checked = !!v; else $(id).value = v; });
   applyDirect();
 }
@@ -666,6 +792,7 @@ let sel = null;
 function selectCtrl(c) {
   if (sel) sel.el.classList.remove("sel");
   sel = c;
+  $("delBtn").style.display = c && c.custom ? "" : "none";
   if (!c) { $("selName").textContent = t("pick"); return; }
   c.el.classList.add("sel");
   $("selName").textContent = c.label || c.id;
@@ -705,14 +832,63 @@ function toggleDock(open) {
   $("dock").classList.toggle("open", open);
   if (!open) togglePanel(false);
 }
-function fullScreen() {
-  if (tg?.requestFullscreen) tg.requestFullscreen(); else document.documentElement.requestFullscreen?.();
+/* تمام‌صفحه: داخل تلگرام (نسخه ۸٫۰+) از API خود تلگرام، در بقیه‌جا از Fullscreen API مرورگر.
+   قبلاً اگر فایل telegram-web-app.js لود شده بود، حتی بیرون از تلگرام تابع تلگرام صدا زده می‌شد و هیچ اتفاقی نمی‌افتاد */
+async function fullScreen() {
+  if (tg && tg.platform && tg.platform !== "unknown" && tg.isVersionAtLeast?.("8.0")) {
+    try { if (tg.isFullscreen) tg.exitFullscreen(); else tg.requestFullscreen(); return; } catch (e) {}
+  }
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { await req.call(el, {navigationUI:"hide"}); return; }
+  } catch (e) {}
+  toast(t("fsFail"), 4000, true);
 }
-function startGame() { frame.src = GAME_URL; $("loading").style.display = "none"; }
+/* بازی را با سقف FPS اجرا می‌کند (نسخه‌ی وب NZP پیش‌فرض ۵۰۰ FPS دارد و گوشی ضعیف لگ می‌کند).
+   صفحه‌ی بازی خوانده می‌شود، arguments: ["+cl_maxfps","60"] به Module اضافه می‌شود و با srcdoc داخل iframe می‌رود. */
+async function startGame() {
+  $("loading").style.display = "none";
+  const fps = +$("fpsLimit").value;
+  if (fps > 0) {
+    try {
+      const r = await fetch(GAME_URL, {cache:"no-store"});
+      let html = r.ok ? await r.text() : "";
+      if (html.includes("var Module = {") && !html.includes("arguments:")) {
+        html = html.replace("var Module = {", 'var Module = {\n\targuments: ["+cl_maxfps", "' + fps + '"],');
+        const base = new URL(".", new URL(GAME_URL, location.href)).href;
+        html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + '<base href="' + base + '">') : '<base href="' + base + '">' + html;
+        frame.srcdoc = html;
+        return;
+      }
+    } catch (e) {}
+  }
+  frame.src = GAME_URL;
+}
 
 loadSettings();
+loadCustoms();
+/* داخل اپ اندروید تمام‌صفحه همیشه فعال است */
+if (window.NZP_APP) document.querySelector('#bar button[onclick="fullScreen()"]')?.remove();
+$("joinAddr").value = localStorage.getItem("nzp_join") || "";
 setMode(mode);
 applyLang();
+
+/* اتصال خودکار از لانچر اندروید: آدرس صفحه با #connect=IP:PORT باز می‌شود */
+(async function autoJoin() {
+  const m = /connect=([^&]+)/.exec(location.hash || "");
+  if (!m) return;
+  startGame();
+  for (let i = 0; i < 240; i++) {
+    await wait(500);
+    const w = gw();
+    try { if (w && w.FTEC && w.FTEC.evcb && w.FTEC.evcb.key && w.document.querySelector("canvas")) break; } catch (e) {}
+  }
+  await wait(5000);
+  $("joinAddr").value = decodeURIComponent(m[1]);
+  joinServer();
+})();
 </script>
 </body>
 </html>

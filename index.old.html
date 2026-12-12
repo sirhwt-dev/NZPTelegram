@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>NZP Virtual Gamepad</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:white;font-family:Arial,sans-serif;touch-action:none}
+#game{position:absolute;inset:0;width:100%;height:100%;border:0}
+#loading{position:absolute;z-index:20;inset:0;background:#10151d;display:flex;align-items:center;justify-content:center;text-align:center}
+button{color:white}
+#menu{position:absolute;z-index:30;top:10px;right:10px;border:1px solid #888;background:#222d;border-radius:50%;width:43px;height:43px;font-size:22px}
+#panel{display:none;position:absolute;z-index:40;top:60px;right:10px;width:270px;max-height:85%;overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:14px;touch-action:pan-y}
+#panel button,#panel select{background:#229ed9;border:0;border-radius:8px;padding:9px;color:white;margin:3px}
+#panel label{display:block;margin:10px 0;font-size:13px}
+#panel input{width:100%}
+#toggles{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#toggles label{margin:3px;background:#334155;padding:7px;border-radius:7px}
+#pad{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:.86}
+.ctrl{position:absolute;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;border:2px solid #999;border-radius:50%;background:#08080866;color:#eee;font-weight:bold;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);width:58px;height:58px;font-size:19px}
+.ctrl.active{background:#ffffff55;border-color:white}
+.ctrl.off{display:none}
+#A{border-color:#559b54}
+#B{border-color:#a84646}
+#X{border-color:#397db6}
+#Y{border-color:#a18b38}
+#LB,#RB{border-color:#94834b}
+#LT{border-color:#397db6}
+#RT{border-color:#a95140}
+.stick{width:118px;height:118px;border:3px solid #777;background:#08080855}
+.stick:after{content:"";width:42%;height:42%;border-radius:50%;background:#777;position:absolute}
+.dpad{width:46px;height:46px;border-radius:9px;font-size:25px}
+.small{width:42px;height:42px;font-size:14px}
+#editHint{position:absolute;z-index:25;bottom:8px;left:50%;transform:translateX(-50%);background:#222c;padding:7px 12px;border-radius:8px;font-size:12px;display:none}
+.editing .ctrl{border-style:dashed}
+</style>
+</head>
+<body>
+
+<div id="loading">
+ <div>
+  <h2>NZP Mini App</h2>
+  <button onclick="startGame()" style="background:#229ed9;border:0;border-radius:10px;padding:14px 25px">اجرای بازی</button>
+ </div>
+</div>
+
+<iframe id="game" src="about:blank" allow="fullscreen; autoplay" allowfullscreen></iframe>
+
+<div id="pad">
+ <div class="ctrl stick" id="LS" style="left:15%;top:72%">LS</div>
+ <div class="ctrl stick" id="RS" style="left:73%;top:54%">RS</div>
+
+ <div class="ctrl dpad" id="UP" style="left:19%;top:13%">▲</div>
+ <div class="ctrl dpad" id="LEFT" style="left:14%;top:23%">◀</div>
+ <div class="ctrl dpad" id="RIGHT" style="left:24%;top:23%">▶</div>
+ <div class="ctrl dpad" id="DOWN" style="left:19%;top:33%">▼</div>
+
+ <div class="ctrl" id="LB" style="left:7%;top:43%">LB</div>
+ <div class="ctrl" id="RB" style="left:84%;top:28%">RB</div>
+ <div class="ctrl" id="LT" style="left:75%;top:84%">LT</div>
+ <div class="ctrl" id="RT" style="left:89%;top:72%">RT</div>
+
+ <div class="ctrl" id="A" style="left:74%;top:68%">A</div>
+ <div class="ctrl" id="B" style="left:94%;top:28%">B</div>
+ <div class="ctrl" id="X" style="left:83%;top:52%">X</div>
+ <div class="ctrl" id="Y" style="left:94%;top:52%">Y</div>
+
+ <div class="ctrl small" id="BACK" style="left:32%;top:10%">Back</div>
+ <div class="ctrl small" id="START" style="left:68%;top:10%">Start</div>
+ <div class="ctrl small" id="VIEW" style="left:5%;top:28%">◉</div>
+ <div class="ctrl small" id="KEYBOARD" style="left:11%;top:28%">⌨</div>
+</div>
+
+<button id="menu" onclick="togglePanel()">⚙</button>
+<div id="editHint">حالت ویرایش: دکمه‌ها را بکش و جابه‌جا کن</div>
+
+<div id="panel">
+ <h3>تنظیمات دسته Xbox</h3>
+ <button onclick="toggleEdit()">روشن/خاموش ویرایش چیدمان</button>
+ <label>اندازه دکمه‌ها
+  <input id="size" type="range" min="35" max="170" value="100">
+ </label>
+ <label>شفافیت دسته
+  <input id="alpha" type="range" min="20" max="100" value="86">
+ </label>
+ <h4>نمایش دکمه‌ها</h4>
+ <div id="toggles"></div>
+ <button onclick="saveLayout()">ذخیره چیدمان</button>
+ <button onclick="loadLayout()">بارگذاری چیدمان</button>
+ <button onclick="resetLayout()">بازنشانی</button>
+ <button onclick="fullScreen()">تمام صفحه</button>
+ <button onclick="togglePanel()">بستن</button>
+ <p id="status" style="font-size:12px"></p>
+</div>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand()}
+
+const ids=["LS","RS","UP","LEFT","RIGHT","DOWN","LB","RB","LT","RT","A","B","X","Y","BACK","START","VIEW","KEYBOARD"];
+const pad=document.getElementById("pad");
+let editing=false;
+let positions={};
+
+function startGame(){
+ document.getElementById("game").src="https://nzp.gay/";
+ document.getElementById("loading").style.display="none";
+}
+
+function togglePanel(){
+ const p=document.getElementById("panel");
+ p.style.display=p.style.display==="block"?"none":"block";
+}
+
+function fullScreen(){
+ if(tg?.requestFullscreen)tg.requestFullscreen();
+ else document.documentElement.requestFullscreen?.();
+}
+
+function toggleEdit(){
+ editing=!editing;
+ pad.classList.toggle("editing",editing);
+ document.getElementById("editHint").style.display=editing?"block":"none";
+ document.getElementById("status").textContent=editing?"ویرایش فعال است":"ویرایش خاموش شد";
+}
+
+const toggles=document.getElementById("toggles");
+ids.forEach(id=>{
+ const label=document.createElement("label");
+ const cb=document.createElement("input");
+ cb.type="checkbox";cb.checked=true;
+ cb.addEventListener("change",()=>{
+  document.getElementById(id).classList.toggle("off",!cb.checked);
+ });
+ label.append(cb,document.createTextNode(" "+id));
+ toggles.append(label);
+});
+
+document.getElementById("size").addEventListener("input",e=>{
+ const factor=Number(e.target.value)/100;
+ ids.forEach(id=>{
+  const el=document.getElementById(id);
+  const base=el.classList.contains("stick")?118:
+   el.classList.contains("dpad")?46:
+   el.classList.contains("small")?42:58;
+  el.style.width=base*factor+"px";
+  el.style.height=base*factor+"px";
+ });
+});
+
+document.getElementById("alpha").addEventListener("input",e=>{
+ pad.style.opacity=Number(e.target.value)/100;
+});
+
+ids.forEach(id=>{
+ const el=document.getElementById(id);
+ let startX=0,startY=0,origX=0,origY=0,moved=false;
+ el.addEventListener("pointerdown",e=>{
+  if(!editing){
+   el.classList.add("active");
+   return;
+  }
+  e.preventDefault();
+  el.setPointerCapture(e.pointerId);
+  const r=el.getBoundingClientRect();
+  startX=e.clientX;startY=e.clientY;
+  origX=r.left+r.width/2;origY=r.top+r.height/2;
+  moved=true;
+ });
+ el.addEventListener("pointermove",e=>{
+  if(!editing||!moved)return;
+  const x=origX+e.clientX-startX;
+  const y=origY+e.clientY-startY;
+  el.style.left=(x/innerWidth*100)+"%";
+  el.style.top=(y/innerHeight*100)+"%";
+ });
+ function end(){
+  moved=false;
+  el.classList.remove("active");
+ }
+ el.addEventListener("pointerup",end);
+ el.addEventListener("pointercancel",end);
+ el.addEventListener("pointerleave",()=>{if(!editing)el.classList.remove("active")});
+});
+
+function saveLayout(){
+ const data={positions:{},visible:{},size:document.getElementById("size").value,alpha:document.getElementById("alpha").value};
+ ids.forEach(id=>{
+  const el=document.getElementById(id);
+  data.positions[id]={left:el.style.left||getComputedStyle(el).left,top:el.style.top||getComputedStyle(el).top};
+  data.visible[id]=!el.classList.contains("off");
+ });
+ localStorage.setItem("nzp_gamepad_layout",JSON.stringify(data));
+ document.getElementById("status").textContent="چیدمان ذخیره شد";
+}
+
+function loadLayout(){
+ const raw=localStorage.getItem("nzp_gamepad_layout");
+ if(!raw){document.getElementById("status").textContent="چیدمانی ذخیره نشده";return}
+ const data=JSON.parse(raw);
+ ids.forEach(id=>{
+  const el=document.getElementById(id);
+  if(data.positions?.[id]){
+   el.style.left=data.positions[id].left;
+   el.style.top=data.positions[id].top;
+  }
+  if(data.visible?.[id]===false)el.classList.add("off");
+  else el.classList.remove("off");
+  const cb=[...toggles.querySelectorAll("input")][ids.indexOf(id)];
+  if(cb)cb.checked=!el.classList.contains("off");
+ });
+ document.getElementById("size").value=data.size||100;
+ document.getElementById("alpha").value=data.alpha||86;
+ document.getElementById("size").dispatchEvent(new Event("input"));
+ document.getElementById("alpha").dispatchEvent(new Event("input"));
+ document.getElementById("status").textContent="چیدمان بارگذاری شد";
+}
+
+function resetLayout(){
+ localStorage.removeItem("nzp_gamepad_layout");
+ location.reload();
+}
+
+loadLayout();
+</script>
+</body>
+</html>
