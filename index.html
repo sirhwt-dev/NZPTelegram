@@ -10,6 +10,7 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:root{--stage-top:calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + var(--extra-top, 0px))}
 #game{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 #loading{position:absolute;z-index:50;inset:0;background:#10151d;display:flex;align-items:center;justify-content:center;text-align:center}
 #loading button,#panel button,#panel select{background:#229ed9;border:0;border-radius:8px;padding:9px 12px;color:#fff;margin:3px;font-family:inherit}
@@ -21,16 +22,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:
 #dock.open #handle{display:none}
 #bar button{border:1px solid #888;background:#333d;border-radius:50%;width:40px;height:40px;font-size:18px;color:#fff;padding:0}
 #bar button.on{background:#16a34acc;border-color:#fff}
-#toast{display:none;position:absolute;z-index:35;top:12px;left:50%;transform:translateX(-50%);max-width:75%;background:#111e;border:1px solid #666;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.7;text-align:center}
+#toast{display:none;position:absolute;z-index:35;top:calc(var(--stage-top) + 12px);left:50%;transform:translateX(-50%);max-width:75%;background:#111e;border:1px solid #666;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.7;text-align:center}
 #toast.err{background:#7f1d1dee}
-#panel{display:none;position:absolute;z-index:40;top:8px;left:50%;transform:translateX(-50%);width:300px;max-height:calc(100% - 70px);overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:12px;touch-action:pan-y}
+#panel{display:none;position:absolute;z-index:40;top:calc(var(--stage-top) + 8px);left:50%;transform:translateX(-50%);width:300px;max-height:calc(100% - var(--stage-top) - 70px);overflow:auto;background:#202b39f5;border:1px solid #657080;border-radius:14px;padding:12px;touch-action:pan-y}
 #panel h3,#panel h4{margin:8px 0 4px}
 #panel label{display:block;margin:8px 0;font-size:13px}
 #panel input[type=range]{width:100%}
 #panel button.on{background:#16a34a}
 #toggles{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #toggles label{margin:0;background:#334155;padding:6px;border-radius:7px;font-size:12px}
-#pad{position:absolute;inset:0;z-index:10;pointer-events:none}
+#pad{position:absolute;left:0;right:0;bottom:0;top:var(--stage-top);z-index:10;pointer-events:none}
 #look{position:absolute;pointer-events:auto;touch-action:none}
 #look.off{display:none}
 #rz{display:none;position:absolute;left:-12px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:#00e5ff;border:2px solid #fff}
@@ -53,7 +54,7 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
 #editBar.show{display:flex}
 #editBar input{flex:1}
 #editBar button,#typeBar button{background:#229ed9;border:0;border-radius:8px;padding:8px 10px;color:#fff;font-family:inherit}
-#typeBar{display:none;position:absolute;z-index:45;top:6px;left:50%;transform:translateX(-50%);width:min(520px,94%);background:#202b39f5;border:1px solid #657080;border-radius:12px;padding:6px;gap:6px;align-items:center}
+#typeBar{display:none;position:absolute;z-index:45;top:calc(var(--stage-top) + 6px);left:50%;transform:translateX(-50%);width:min(520px,94%);background:#202b39f5;border:1px solid #657080;border-radius:12px;padding:6px;gap:6px;align-items:center}
 #typeBar.show{display:flex}
 #joinAddr{width:100%;direction:ltr;font-size:14px;padding:8px;border-radius:8px;border:1px solid #657080;background:#0f172a;color:#fff;margin:4px 0}
 #typeIn{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:8px;border:1px solid #657080;background:#0f172a;color:#fff;direction:ltr}
@@ -115,6 +116,9 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
  <label id="fbRow"><input id="fallback" type="checkbox"> <span data-i18n="fallback">در حالت Xbox، کلیدهای کیبورد و موس هم فرستاده شوند</span></label>
  <label><input id="sprint" type="checkbox"> <span data-i18n="sprint">اسپرینت خودکار (انگشت از حلقه جوی‌استیک بیرون برود = دویدن)</span></label>
  <label><input id="direct" type="checkbox"> <span data-i18n="direct">لمس مستقیم صفحه بازی (خاموش = فقط دکمه‌های مجازی)</span></label>
+ <label><span data-i18n="topL">فاصله‌ی اضافه از بالا برای هدر تلگرام (px)</span>
+  <input id="topExtra" type="range" min="0" max="90" value="0">
+ </label>
  <label><span data-i18n="fpsL">سقف FPS بازی (از اجرای بعدی)</span>
   <select id="fpsLimit"><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="0">default</option></select>
  </label>
@@ -231,6 +235,7 @@ const I18N = {
   show:"نمایش دکمه‌ها",save:"ذخیره چیدمان",reset:"بازنشانی",close:"بستن",
   edit:"ویرایش چیدمان",editEnd:"پایان ویرایش و ذخیره",pick:"یک دکمه را لمس کنید",zone:"ناحیه کشیدن",
   adsRemove:"بدون تبلیغ شدن برای مدتی (دیدن یک ویدیو)",adsDone:"تبلیغ‌ها موقتاً خاموش شد ✔",adsNone:"فعلاً تبلیغی برای نمایش نیست",
+  topL:"فاصله‌ی اضافه از بالا برای هدر تلگرام (px). معمولاً خودکار است؛ اگر دکمه‌های تلگرام روی کنترل افتاد زیاد کنید",
   fpsL:"سقف FPS بازی (از اجرای بعدی بازی اعمال می‌شود)",
   kTarget:"مقصد ارسال کلیدها (برای بازی‌های دیگر؛ NZP = document)",
   fsFail:"تمام‌صفحه در این مرورگر پشتیبانی نمی‌شود. از منوی مرورگر «Add to Home screen» یا «Desktop site/Full screen» را امتحان کنید.",
@@ -255,6 +260,7 @@ const I18N = {
   show:"Show buttons",save:"Save layout",reset:"Reset",close:"Close",
   edit:"Edit layout",editEnd:"Finish editing & save",pick:"Touch a button",zone:"Swipe area",
   adsRemove:"Go ad-free for a while (watch one video)",adsDone:"Ads are off for now ✔",adsNone:"No ad available right now",
+  topL:"Extra top margin for Telegram's header (px). Usually automatic; raise it if Telegram's buttons cover the controls",
   fpsL:"Game FPS limit (applies the next time the game starts)",
   kTarget:"Key event target (other games; NZP = document)",
   fsFail:"Fullscreen is not supported in this browser. Try the browser menu (Add to Home screen).",
@@ -555,8 +561,8 @@ function move(c, e) {
   e.preventDefault();
   if (editing) {
     if (!drag || drag.c !== c) return;
-    c.el.style.left = ((drag.ox + e.clientX - drag.sx) / innerWidth * 100) + "%";
-    c.el.style.top = ((drag.oy + e.clientY - drag.sy) / innerHeight * 100) + "%";
+    c.el.style.left = ((drag.ox + e.clientX - drag.sx) / pad.clientWidth * 100) + "%";
+    c.el.style.top = ((drag.oy + e.clientY - drag.sy) / pad.clientHeight * 100) + "%";
     return;
   }
   if (!c.stick || c.pid !== e.pointerId) return;
@@ -687,7 +693,7 @@ look.addEventListener("pointerdown", e => {
 look.addEventListener("pointermove", e => {
   if (editing) {
     if (!zEdit) return;
-    const dx = (e.clientX - zEdit.sx) / innerWidth * 100, dy = (e.clientY - zEdit.sy) / innerHeight * 100, z = zEdit.z;
+    const dx = (e.clientX - zEdit.sx) / pad.clientWidth * 100, dy = (e.clientY - zEdit.sy) / pad.clientHeight * 100, z = zEdit.z;
     if (zEdit.resize) { // دستگیره گوشه پایین-چپ
       const w = clamp(z.w - dx, 10, 100), h = clamp(z.h + dy, 10, 100);
       zone = {l:clamp(z.l + z.w - w, 0, 100 - w), t:z.t, w, h};
@@ -712,8 +718,9 @@ function releaseAll() {
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
 /* ---------- تنظیمات عمومی ---------- */
-function applyDirect() { frame.style.pointerEvents = $("direct").checked ? "auto" : "none"; }
-const SET_IDS = ["fpsLimit","kTarget","sprint","direct","gyroTarget","gyroSens","invX","invY","hAxis","vAxis"];
+function applyTop() { document.documentElement.style.setProperty("--extra-top", $("topExtra").value + "px"); }
+function applyDirect() { applyTop(); frame.style.pointerEvents = $("direct").checked ? "auto" : "none"; }
+const SET_IDS = ["topExtra","fpsLimit","kTarget","sprint","direct","gyroTarget","gyroSens","invX","invY","hAxis","vAxis"];
 function saveSettings() {
   const d = {gyroOn:gyro.on};
   SET_IDS.forEach(id => d[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value);
@@ -721,10 +728,11 @@ function saveSettings() {
 }
 function loadSettings() {
   let d = {}; try { d = JSON.parse(localStorage.getItem("nzp_settings") || "{}"); } catch (e) {}
-  const def = {fpsLimit:"60", kTarget:"document", sprint:true, direct:false, gyroTarget:"mouse", gyroSens:10, invX:false, invY:false, hAxis:"alpha", vAxis:"beta"};
+  const def = {topExtra:0, fpsLimit:"60", kTarget:"document", sprint:true, direct:false, gyroTarget:"mouse", gyroSens:10, invX:false, invY:false, hAxis:"alpha", vAxis:"beta"};
   SET_IDS.forEach(id => { const v = d[id] ?? def[id]; if ($(id).type === "checkbox") $(id).checked = !!v; else $(id).value = v; });
   applyDirect();
 }
+$("topExtra").addEventListener("input", applyTop);
 SET_IDS.forEach(id => $(id).addEventListener("change", () => { applyDirect(); saveSettings(); }));
 $("fallback").addEventListener("change", () => { releaseAll(); saveLayout(); });
 
@@ -856,7 +864,7 @@ async function fullScreen() {
    تبلیغ تمام‌صفحه فقط قبل از شروع بازی (یک وقفه‌ی طبیعی) و با فاصله‌ی زمانی نشان داده می‌شود؛ هیچ‌وقت وسط بازی. */
 const ADS = {
   interstitialBlockId: "int-65200",   // مثلاً "int-12345"  (فرمت interstitial طبق مستندات: int-عدد)
-  rewardBlockId: "65200",         // blockId تبلیغ پاداشی؛ خالی = دکمه‌ی «بدون تبلیغ» نمایش داده نمی‌شود
+  rewardBlockId: "",         // blockId تبلیغ پاداشی؛ خالی = دکمه‌ی «بدون تبلیغ» نمایش داده نمی‌شود
   minGapMin: 10,             // حداکثر یک تبلیغ تمام‌صفحه در هر N دقیقه
   freeMin: 60,               // بعد از دیدن تبلیغ پاداشی، N دقیقه بدون تبلیغ
 };
