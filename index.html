@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>NZP Touch Controller</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -146,6 +147,8 @@ body[data-mode="x"] .k,body[data-mode="k"] .x{display:none!important}
  <select id="customKey"></select>
  <button onclick="addCustom()" data-i18n="addBtn">افزودن دکمه</button>
 
+ <button id="adsBtn" onclick="removeAds()" style="display:none" data-i18n="adsRemove">حذف تبلیغ</button>
+
  <h4 data-i18n="show">نمایش دکمه‌ها</h4>
  <div id="toggles"></div>
  <button onclick="saveLayout(true)" data-i18n="save">ذخیره چیدمان</button>
@@ -227,6 +230,7 @@ const I18N = {
   mixed:"این صفحه با https باز شده و مرورگر اجازه اتصال ws:// به شبکه محلی را نمی‌دهد. صفحه را از آدرس http سرور محلی (lan-host.sh) باز کنید.",
   show:"نمایش دکمه‌ها",save:"ذخیره چیدمان",reset:"بازنشانی",close:"بستن",
   edit:"ویرایش چیدمان",editEnd:"پایان ویرایش و ذخیره",pick:"یک دکمه را لمس کنید",zone:"ناحیه کشیدن",
+  adsRemove:"بدون تبلیغ شدن برای مدتی (دیدن یک ویدیو)",adsDone:"تبلیغ‌ها موقتاً خاموش شد ✔",adsNone:"فعلاً تبلیغی برای نمایش نیست",
   fpsL:"سقف FPS بازی (از اجرای بعدی بازی اعمال می‌شود)",
   kTarget:"مقصد ارسال کلیدها (برای بازی‌های دیگر؛ NZP = document)",
   fsFail:"تمام‌صفحه در این مرورگر پشتیبانی نمی‌شود. از منوی مرورگر «Add to Home screen» یا «Desktop site/Full screen» را امتحان کنید.",
@@ -250,6 +254,7 @@ const I18N = {
   mixed:"This page is https, so the browser blocks ws:// connections to a local network. Open the page from the local http server (lan-host.sh) instead.",
   show:"Show buttons",save:"Save layout",reset:"Reset",close:"Close",
   edit:"Edit layout",editEnd:"Finish editing & save",pick:"Touch a button",zone:"Swipe area",
+  adsRemove:"Go ad-free for a while (watch one video)",adsDone:"Ads are off for now ✔",adsNone:"No ad available right now",
   fpsL:"Game FPS limit (applies the next time the game starts)",
   kTarget:"Key event target (other games; NZP = document)",
   fsFail:"Fullscreen is not supported in this browser. Try the browser menu (Add to Home screen).",
@@ -846,9 +851,46 @@ async function fullScreen() {
   } catch (e) {}
   toast(t("fsFail"), 4000, true);
 }
+/* ---------- تبلیغات AdsGram (فقط داخل تلگرام) ----------
+   خالی = خاموش. blockId را از https://partner.adsgram.ai بگیرید.
+   تبلیغ تمام‌صفحه فقط قبل از شروع بازی (یک وقفه‌ی طبیعی) و با فاصله‌ی زمانی نشان داده می‌شود؛ هیچ‌وقت وسط بازی. */
+const ADS = {
+  interstitialBlockId: "int-65200",   // مثلاً "int-12345"  (فرمت interstitial طبق مستندات: int-عدد)
+  rewardBlockId: "67890",         // blockId تبلیغ پاداشی؛ خالی = دکمه‌ی «بدون تبلیغ» نمایش داده نمی‌شود
+  minGapMin: 10,             // حداکثر یک تبلیغ تمام‌صفحه در هر N دقیقه
+  freeMin: 60,               // بعد از دیدن تبلیغ پاداشی، N دقیقه بدون تبلیغ
+};
+const inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
+let adInt = null, adRew = null;
+const lsGet = k => { try { return +(localStorage.getItem(k) || 0); } catch (e) { return 0; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+function initAds() {
+  if (!inTelegram || !window.Adsgram) return;
+  try {
+    if (ADS.interstitialBlockId) adInt = window.Adsgram.init({blockId: ADS.interstitialBlockId});
+    if (ADS.rewardBlockId) { adRew = window.Adsgram.init({blockId: ADS.rewardBlockId}); $("adsBtn").style.display = ""; }
+  } catch (e) {}
+}
+const adsOff = () => Date.now() < lsGet("nzp_noads_until");
+async function maybeInterstitial() {
+  if (!adInt || adsOff() || Date.now() - lsGet("nzp_ad_last") < ADS.minGapMin * 60000) return;
+  lsSet("nzp_ad_last", Date.now());
+  // اگر تبلیغ جواب نداد، بعد از ۶۰ ثانیه بازی خودش شروع می‌شود
+  try { await Promise.race([adInt.show(), new Promise(r => setTimeout(r, 60000))]); } catch (e) {}
+}
+async function removeAds() {
+  if (!adRew) return;
+  try {
+    await adRew.show();                       // resolve = تا آخر دیده شد
+    lsSet("nzp_noads_until", Date.now() + ADS.freeMin * 60000);
+    status(t("adsDone"));
+  } catch (e) { status(t("adsNone")); }
+}
+
 /* بازی را با سقف FPS اجرا می‌کند (نسخه‌ی وب NZP پیش‌فرض ۵۰۰ FPS دارد و گوشی ضعیف لگ می‌کند).
    صفحه‌ی بازی خوانده می‌شود، arguments: ["+cl_maxfps","60"] به Module اضافه می‌شود و با srcdoc داخل iframe می‌رود. */
 async function startGame() {
+  await maybeInterstitial();
   $("loading").style.display = "none";
   const fps = +$("fpsLimit").value;
   if (fps > 0) {
@@ -874,6 +916,7 @@ if (window.NZP_APP) document.querySelector('#bar button[onclick="fullScreen()"]'
 $("joinAddr").value = localStorage.getItem("nzp_join") || "";
 setMode(mode);
 applyLang();
+initAds();
 
 /* اتصال خودکار از لانچر اندروید: آدرس صفحه با #connect=IP:PORT باز می‌شود */
 (async function autoJoin() {
